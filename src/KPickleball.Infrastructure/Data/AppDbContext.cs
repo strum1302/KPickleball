@@ -31,6 +31,9 @@ public class AppDbContext : DbContext
             e.HasIndex(u => u.Nickname).IsUnique();
             e.Property(u => u.Email).HasMaxLength(256);
             e.Property(u => u.Nickname).HasMaxLength(50);
+            e.Property(u => u.Phone).HasMaxLength(30);
+            e.Property(u => u.JoinMessage).HasMaxLength(1000);
+            e.Property(u => u.AdminMemo).HasMaxLength(2000);
         });
 
         // Post

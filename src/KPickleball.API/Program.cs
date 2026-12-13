@@ -10,6 +10,7 @@ using Serilog;
 using KPickleball.API.Hubs;
 using KPickleball.API.Middleware;
 using KPickleball.Application.Services;
+using KPickleball.Domain.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,15 +62,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+// ── Authorization: 권한(perm 클레임)별 Policy ──────────
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var perm in Permissions.All)
+        options.AddPolicy(perm, p => p.RequireClaim(Permissions.ClaimType, perm));
+});
 
 // ── CORS ─────────────────────────────────────────
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendPolicy", policy =>
     {
-        policy.WithOrigins(
-                builder.Configuration["Frontend:Url"] ?? "http://localhost:5173")
+        // Frontend:Urls (배열) 우선, 없으면 기존 Frontend:Url 사용
+        var frontendUrls = builder.Configuration.GetSection("Frontend:Urls").Get<string[]>()
+            ?? new[] { builder.Configuration["Frontend:Url"] ?? "http://localhost:5173" };
+
+        policy.WithOrigins(frontendUrls)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -80,6 +89,8 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IYouTubeService, YouTubeService>();
 builder.Services.AddScoped<ICourtService, CourtService>();
+builder.Services.AddHttpClient<IEmailSender, BrevoEmailService>();           // 이메일 (Brevo HTTPS API)
+builder.Services.AddScoped<IMemberNotificationService, MemberNotificationService>();
 // ── DI - Repositories ────────────────────────────
 builder.Services.AddScoped<IUserRepository, KPickleball.Infrastructure.Repositories.UserRepository>();
 builder.Services.AddScoped<IPostRepository, KPickleball.Infrastructure.Repositories.PostRepository>();

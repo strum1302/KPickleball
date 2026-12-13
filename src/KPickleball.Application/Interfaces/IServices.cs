@@ -5,7 +5,7 @@ namespace KPickleball.Application.Interfaces;
 
 public interface IAuthService
 {
-    Task<AuthResponseDto> RegisterAsync(RegisterDto dto);
+    Task<RegisterResultDto> RegisterAsync(RegisterDto dto);
     Task<AuthResponseDto> LoginAsync(LoginDto dto);
     Task<AuthResponseDto> RefreshTokenAsync(string refreshToken);
     Task<AuthResponseDto> GoogleLoginAsync(string idToken);

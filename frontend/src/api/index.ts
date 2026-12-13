@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
+import type { RegisterResult, MemberListItem, MemberDetail, MemberStats } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -19,12 +20,17 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config
 
-    if (error.response?.status === 401 && !original._retry) {
+    // 로그인/가입 요청의 401은 '승인 대기' 등 안내 메시지이므로 토큰 갱신을 시도하지 않음
+    const isAuthCall = typeof original?.url === 'string' && original.url.startsWith('/auth/')
+    const refreshToken = useAuthStore.getState().refreshToken
+
+    if (error.response?.status === 401 && !original._retry && !isAuthCall && refreshToken) {
       original._retry = true
       try {
-        const refreshToken = useAuthStore.getState().refreshToken
-        const { data } = await axios.post('/api/auth/refresh', { refreshToken })
-        useAuthStore.getState().setTokens(data.accessToken, data.refreshToken)
+        const { data } = await axios.post(`${api.defaults.baseURL}/auth/refresh`, { refreshToken })
+        // 직책/권한이 바뀌었을 수 있으므로 사용자 정보도 갱신
+        if (data.user) useAuthStore.getState().setAuth(data.user, data.accessToken, data.refreshToken)
+        else useAuthStore.getState().setTokens(data.accessToken, data.refreshToken)
         original.headers.Authorization = `Bearer ${data.accessToken}`
         return api(original)
       } catch {
@@ -38,8 +44,10 @@ api.interceptors.response.use(
 
 // ── Auth API ──────────────────────────────────────
 export const authApi = {
-  register: (data: { email: string; password: string; nickname: string; state?: string; city?: string }) =>
-    api.post('/auth/register', data),
+  register: (data: {
+    email: string; password: string; nickname: string
+    state?: string; city?: string; phone?: string; joinMessage?: string
+  }) => api.post<RegisterResult>('/auth/register', data),
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data),
   googleLogin: (idToken: string) =>
@@ -111,6 +119,24 @@ export const courtsApi = {
   getById: (id: number) => api.get(`/courts/${id}`),
   addReview: (courtId: number, data: { rating: number; comment?: string }) =>
     api.post(`/courts/${courtId}/reviews`, data),
+}
+
+// ── 회원 관리 API (운영진) ─────────────────────────────
+export const membersApi = {
+  stats: () => api.get<MemberStats>('/admin/stats').then(r => r.data),
+  list: (params?: { status?: string; q?: string; officersOnly?: boolean }) =>
+    api.get<MemberListItem[]>('/admin/members', { params }).then(r => r.data),
+  get: (id: number) => api.get<MemberDetail>(`/admin/members/${id}`).then(r => r.data),
+  approve: (id: number) => api.put(`/admin/approve/${id}`),
+  reject: (id: number, reason?: string) => api.put(`/admin/reject/${id}`, { reason }),
+  setStatus: (id: number, status: string, reason?: string) =>
+    api.put(`/admin/members/${id}/status`, { status, reason }),
+  setRole: (id: number, data: { role?: string; position?: string }) =>
+    api.put(`/admin/members/${id}/role`, data),
+  setMemo: (id: number, memo: string) => api.put(`/admin/members/${id}/memo`, { memo }),
+  executives: () =>
+    api.get<{ nickname: string; position: string; state?: string; city?: string; profileImageUrl?: string }[]>(
+      '/members/executives').then(r => r.data),
 }
 
 export default api

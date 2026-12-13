@@ -2,12 +2,16 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
+import { PERM, hasPerm, displayTitle } from '../../lib/membership'
 
 export default function Layout() {
   const { isAuthenticated, user, logout } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const canManage = hasPerm(user, PERM.MembersView)
+  const title = user && (user.role === 'Admin' || (user.position && user.position !== 'None'))
+    ? displayTitle(user.role, user.position) : null
 
   const handleLogout = () => {
     logout()
@@ -71,15 +75,16 @@ export default function Layout() {
           <div className="hidden md:flex items-center gap-2">
             {isAuthenticated ? (
             <div className="flex items-center gap-3">
-              {user?.role === 'Admin' && (
+              {canManage && (
                 <Link to="/admin"
                   className="text-sm text-purple-600 font-medium px-3 py-1.5 bg-purple-50 rounded hover:bg-purple-100">
-                  ⚙️ 관리자
+                  ⚙️ 회원관리
                 </Link>
               )}
               <Link to="/profile"
                 className="text-sm text-gray-700 hover:text-green-600 font-medium">
                 👤 {user?.nickname}
+                {title && <span className="ml-1 text-xs text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">{title}</span>}
               </Link>
               <button onClick={handleLogout}
                 className="text-sm text-gray-500 hover:text-red-500">
@@ -123,10 +128,18 @@ export default function Layout() {
               ))}
               <div className="flex gap-2 pt-2 border-t border-gray-100">
                 {isAuthenticated ? (
-                  <button onClick={handleLogout}
-                    className="flex-1 text-center py-2 text-red-500 text-sm">
-                    로그아웃
-                  </button>
+                  <>
+                    {canManage && (
+                      <Link to="/admin" onClick={() => setMobileMenuOpen(false)}
+                        className="flex-1 text-center py-2 text-purple-600 bg-purple-50 rounded text-sm">
+                        ⚙️ 회원관리
+                      </Link>
+                    )}
+                    <button onClick={handleLogout}
+                      className="flex-1 text-center py-2 text-red-500 text-sm">
+                      로그아웃
+                    </button>
+                  </>
                 ) : (
                   <>
                     <Link to="/login" onClick={() => setMobileMenuOpen(false)}

@@ -7,7 +7,52 @@ export interface User {
   state?: string
   city?: string
   level: string
+  role: string                 // 'Member' | 'Admin'
+  position?: string            // 'None' | 'President' | 'VicePresident' | 'Secretary' | 'Auditor' | 'HeadCoach' | 'Coach'
+  memberStatus?: string        // 'Pending' | 'Approved' | 'Rejected' | 'Suspended'
+  permissions?: string[]
+}
+
+export interface RegisterResult {
+  message: string
+  email: string
+  nickname: string
+  memberStatus: string
+}
+
+// ── 회원 관리 ──────────────────────────────────────
+export interface MemberListItem {
+  id: number
+  email: string
+  nickname: string
+  state?: string
+  city?: string
+  phone?: string
+  level: string
   role: string
+  position: string
+  status: string
+  createdAt: string
+  approvedAt?: string
+}
+
+export interface MemberDetail extends MemberListItem {
+  profileImageUrl?: string
+  joinMessage?: string
+  adminMemo?: string
+  approvedByNickname?: string
+  permissions: string[]
+  postCount: number
+  commentCount: number
+}
+
+export interface MemberStats {
+  pending: number
+  approved: number
+  rejected: number
+  suspended: number
+  total: number
+  officers: number
 }
 
 export interface AuthResponse {

@@ -1,5 +1,6 @@
 using KPickleball.Application.DTOs;
 using KPickleball.Application.Interfaces;
+using KPickleball.Domain.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -15,6 +16,7 @@ public class AuthController : ControllerBase
     public AuthController(IAuthService authService)
         => _authService = authService;
 
+    // 가입 신청 (승인 대기 상태로 저장, 신청자/운영진에게 메일 발송)
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
@@ -51,7 +53,9 @@ public class AuthController : ControllerBase
         var email = User.FindFirstValue(ClaimTypes.Email);
         var nickname = User.FindFirstValue(ClaimTypes.Name);
         var role = User.FindFirstValue(ClaimTypes.Role);
-        return Ok(new { userId, email, nickname, role });
+        var position = User.FindFirstValue("position") ?? "None";
+        var permissions = User.FindAll(Permissions.ClaimType).Select(c => c.Value).ToList();
+        return Ok(new { userId, email, nickname, role, position, permissions });
     }
 }
 
@@ -115,6 +119,10 @@ public class PostsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreatePost([FromBody] CreatePostDto dto)
     {
+        if (dto.Category == KPickleball.Domain.Enums.BoardCategory.Notice &&
+            !User.HasClaim(Permissions.ClaimType, Permissions.NoticeWrite))
+            return StatusCode(403, new { message = "공지사항 작성 권한이 없습니다." });
+
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var post = new KPickleball.Domain.Entities.Post
         {
@@ -153,8 +161,8 @@ public class PostsController : ControllerBase
         if (post == null) return NotFound();
 
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var role = User.FindFirstValue(ClaimTypes.Role);
-        if (post.UserId != userId && role != "Admin") return Forbid();
+        var canModerate = User.HasClaim(Permissions.ClaimType, Permissions.PostModerate);
+        if (post.UserId != userId && !canModerate) return Forbid();
 
         post.IsDeleted = true;
         await _postRepo.SaveChangesAsync();
@@ -162,7 +170,7 @@ public class PostsController : ControllerBase
     }
 
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = Permissions.PostModerate)]
     [HttpPut("{id}/pin")]
     public async Task<IActionResult> TogglePin(int id)
     {
@@ -202,12 +210,12 @@ public class PostsController : ControllerBase
     public async Task<IActionResult> DeleteComment(int postId, int commentId)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var role = User.FindFirstValue(ClaimTypes.Role);
+        var canModerate = User.HasClaim(Permissions.ClaimType, Permissions.PostModerate);
 
         var comment = await _db.Comments.FindAsync(commentId);
         if (comment == null) return NotFound();
 
-        if (comment.UserId != userId && role != "Admin") return Forbid();
+        if (comment.UserId != userId && !canModerate) return Forbid();
 
         comment.IsDeleted = true;
         await _db.SaveChangesAsync();
@@ -258,6 +266,10 @@ public class VideosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateVideo([FromBody] CreateVideoDto dto)
     {
+        if (dto.Category == KPickleball.Domain.Enums.VideoCategory.Lesson &&
+            !User.HasClaim(Permissions.ClaimType, Permissions.LessonUpload))
+            return StatusCode(403, new { message = "레슨 영상은 코치/운영진만 등록할 수 있습니다." });
+
         if (!_youtubeService.IsValidVideoId(dto.YouTubeVideoId))
             return BadRequest("Invalid YouTube video ID.");
 

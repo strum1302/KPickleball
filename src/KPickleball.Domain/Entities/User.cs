@@ -20,6 +20,14 @@ public class User : BaseEntity
     public DateTime? RefreshTokenExpiry { get; set; }
     public MemberStatus MemberStatus { get; set; } = MemberStatus.Pending;
 
+    // ── 멤버십 ──
+    public ClubPosition Position { get; set; } = ClubPosition.None;  // 회장단/코치 직책
+    public string? Phone { get; set; }
+    public string? JoinMessage { get; set; }      // 가입 신청 시 인사/소개
+    public DateTime? ApprovedAt { get; set; }
+    public int? ApprovedById { get; set; }
+    public string? AdminMemo { get; set; }        // 운영진 전용 메모
+
     // Navigation
     public ICollection<Post> Posts { get; set; } = new List<Post>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();

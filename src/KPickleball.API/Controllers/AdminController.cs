@@ -1,71 +1,317 @@
-
+using System.Security.Claims;
+using KPickleball.Application.DTOs;
 using KPickleball.Application.Interfaces;
+using KPickleball.Domain.Authorization;
+using KPickleball.Domain.Entities;
 using KPickleball.Domain.Enums;
+using KPickleball.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
+namespace KPickleball.API.Controllers;
 
+/// <summary>
+/// 회원 관리 API. 권한은 JWT의 perm 클레임(Program.cs의 Policy)으로 검사합니다.
+///  - 조회: members.view / 승인·거절·정지·메모: members.approve / 직책 지정: members.roles
+///  - 관리자(Admin) 지정·해제는 Admin만 가능
+/// </summary>
 [ApiController]
-[Route("api/[controller]")]
-[Authorize(Roles = "Admin")]
+[Route("api/admin")]
+[Authorize(Policy = Permissions.MembersView)]
 public class AdminController : ControllerBase
 {
-    private readonly IUserRepository _userRepo;
+    private readonly AppDbContext _db;
+    private readonly IMemberNotificationService _notify;
+    private readonly ILogger<AdminController> _logger;
 
-    public AdminController(IUserRepository userRepo)
-        => _userRepo = userRepo;
-
-    // 가입 대기 회원 목록
-    [HttpGet("pending-members")]
-    public async Task<IActionResult> GetPendingMembers()
+    public AdminController(AppDbContext db, IMemberNotificationService notify, ILogger<AdminController> logger)
     {
-        var users = await _userRepo.FindAsync(
-            u => u.MemberStatus == MemberStatus.Pending);
-
-        var result = users.Select(u => new
-        {
-            u.Id, u.Email, u.Nickname,
-            u.State, u.City, u.CreatedAt
-        });
-        return Ok(result);
+        _db = db;
+        _notify = notify;
+        _logger = logger;
     }
 
-    // 회원 승인
-    [HttpPut("approve/{userId}")]
+    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
+
+    // ── 통계 ─────────────────────────────────────────
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetStats()
+    {
+        var users = _db.Users.Where(u => !u.IsDeleted);
+        var byStatus = await users.GroupBy(u => u.MemberStatus)
+            .Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+        int C(MemberStatus s) => byStatus.FirstOrDefault(x => x.Key == s)?.Count ?? 0;
+
+        var officers = await users.CountAsync(u =>
+            u.MemberStatus == MemberStatus.Approved &&
+            (u.Position != ClubPosition.None || u.Role == UserRole.Admin));
+
+        return Ok(new MemberStatsDto(
+            C(MemberStatus.Pending), C(MemberStatus.Approved), C(MemberStatus.Rejected),
+            C(MemberStatus.Suspended), byStatus.Sum(x => x.Count), officers));
+    }
+
+    // ── 가입 대기 목록 (기존 엔드포인트 유지) ──────────────
+    [HttpGet("pending-members")]
+    public Task<IActionResult> GetPendingMembers()
+        => GetMembers(status: nameof(MemberStatus.Pending), q: null, officersOnly: false);
+
+    // ── 회원 목록 (검색/필터) ─────────────────────────────
+    [HttpGet("members")]
+    public async Task<IActionResult> GetMembers(
+        [FromQuery] string? status, [FromQuery] string? q, [FromQuery] bool officersOnly = false)
+    {
+        var query = _db.Users.AsNoTracking().Where(u => !u.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<MemberStatus>(status, true, out var st))
+            query = query.Where(u => u.MemberStatus == st);
+
+        if (officersOnly)
+            query = query.Where(u => u.Position != ClubPosition.None || u.Role == UserRole.Admin);
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var k = q.Trim().ToLower();
+            query = query.Where(u =>
+                u.Nickname.ToLower().Contains(k) || u.Email.Contains(k) ||
+                (u.City != null && u.City.ToLower().Contains(k)) ||
+                (u.Phone != null && u.Phone.Contains(k)));
+        }
+
+        var list = await query
+            .OrderBy(u => u.MemberStatus == MemberStatus.Pending ? 0 : 1)
+            .ThenBy(u => u.Position == ClubPosition.None ? 1 : 0)
+            .ThenBy(u => u.Position)
+            .ThenByDescending(u => u.CreatedAt)
+            .ToListAsync();
+
+        return Ok(list.Select(ToListItem));
+    }
+
+    // ── 회원 상세 ─────────────────────────────────────
+    [HttpGet("members/{id:int}")]
+    public async Task<IActionResult> GetMember(int id)
+    {
+        var u = await _db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+        if (u == null) return NotFound(new { message = "회원을 찾을 수 없습니다." });
+
+        string? approvedBy = null;
+        if (u.ApprovedById is int aid)
+            approvedBy = await _db.Users.Where(x => x.Id == aid).Select(x => x.Nickname).FirstOrDefaultAsync();
+
+        var postCount = await _db.Posts.CountAsync(p => p.UserId == id && !p.IsDeleted);
+        var commentCount = await _db.Comments.CountAsync(c => c.UserId == id && !c.IsDeleted);
+
+        return Ok(new MemberDetailDto(
+            u.Id, u.Email, u.Nickname, u.ProfileImageUrl, u.State, u.City, u.Phone,
+            u.Level.ToString(), u.Role.ToString(), u.Position.ToString(), u.MemberStatus.ToString(),
+            u.JoinMessage, u.AdminMemo, u.CreatedAt, u.ApprovedAt, approvedBy,
+            Permissions.For(u.Role, u.Position), postCount, commentCount));
+    }
+
+    // ── 승인 ─────────────────────────────────────────
+    [HttpPut("approve/{userId:int}")]
+    [Authorize(Policy = Permissions.MembersApprove)]
     public async Task<IActionResult> ApproveMember(int userId)
     {
-        var user = await _userRepo.GetByIdAsync(userId)
-            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
-
+        var user = await FindAsync(userId);
         user.MemberStatus = MemberStatus.Approved;
-        await _userRepo.SaveChangesAsync();
-        return Ok(new { message = $"{user.Nickname} 님이 승인되었습니다." });
+        user.ApprovedAt = DateTime.UtcNow;
+        user.ApprovedById = CurrentUserId;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        await SafeNotify(() => _notify.NotifyApprovedAsync(user));
+        return Ok(new { message = $"{user.Nickname} 님이 승인되었습니다. (안내 메일 발송)" });
     }
 
-    // 회원 거절
-    [HttpPut("reject/{userId}")]
-    public async Task<IActionResult> RejectMember(int userId)
+    // ── 거절 ─────────────────────────────────────────
+    [HttpPut("reject/{userId:int}")]
+    [Authorize(Policy = Permissions.MembersApprove)]
+    public async Task<IActionResult> RejectMember(int userId, [FromBody] RejectMemberDto? dto)
     {
-        var user = await _userRepo.GetByIdAsync(userId)
-            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+        var user = await FindAsync(userId);
+        GuardNotSelfOrAdmin(user);
 
         user.MemberStatus = MemberStatus.Rejected;
-        await _userRepo.SaveChangesAsync();
+        user.UpdatedAt = DateTime.UtcNow;
+        if (!string.IsNullOrWhiteSpace(dto?.Reason))
+            user.AdminMemo = AppendMemo(user.AdminMemo, $"거절 사유: {dto!.Reason}");
+        await _db.SaveChangesAsync();
+
+        await SafeNotify(() => _notify.NotifyRejectedAsync(user, dto?.Reason));
         return Ok(new { message = $"{user.Nickname} 님이 거절되었습니다." });
     }
 
-    // 전체 회원 목록
-    [HttpGet("members")]
-    public async Task<IActionResult> GetAllMembers()
+    // ── 상태 변경 (정지/해제 등) ───────────────────────────
+    [HttpPut("members/{id:int}/status")]
+    [Authorize(Policy = Permissions.MembersApprove)]
+    public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateMemberStatusDto dto)
     {
-        var users = await _userRepo.GetAllAsync();
-        var result = users.Select(u => new
+        if (!Enum.TryParse<MemberStatus>(dto.Status, true, out var status))
+            return BadRequest(new { message = "알 수 없는 상태입니다." });
+
+        var user = await FindAsync(id);
+        GuardNotSelfOrAdmin(user);
+
+        var wasPending = user.MemberStatus == MemberStatus.Pending;
+        user.MemberStatus = status;
+        user.UpdatedAt = DateTime.UtcNow;
+
+        if (status == MemberStatus.Approved && user.ApprovedAt == null)
         {
-            u.Id, u.Email, u.Nickname,
-            u.State, u.City,
-            Status = u.MemberStatus.ToString(),
-            u.Role, u.CreatedAt
+            user.ApprovedAt = DateTime.UtcNow;
+            user.ApprovedById = CurrentUserId;
+        }
+        if (status != MemberStatus.Approved)
+        {
+            user.RefreshToken = null;   // 정지/거절 시 즉시 재로그인 차단
+            user.RefreshTokenExpiry = null;
+        }
+        if (!string.IsNullOrWhiteSpace(dto.Reason))
+            user.AdminMemo = AppendMemo(user.AdminMemo, $"{status} 처리: {dto.Reason}");
+
+        await _db.SaveChangesAsync();
+
+        if (wasPending && status == MemberStatus.Approved)
+            await SafeNotify(() => _notify.NotifyApprovedAsync(user));
+
+        return Ok(new { message = "상태가 변경되었습니다.", status = status.ToString() });
+    }
+
+    // ── 직책/관리자 지정 ──────────────────────────────────
+    [HttpPut("members/{id:int}/role")]
+    [Authorize(Policy = Permissions.MembersRoles)]
+    public async Task<IActionResult> UpdateRole(int id, [FromBody] UpdateMemberRoleDto dto)
+    {
+        var user = await FindAsync(id);
+
+        if (dto.Position != null)
+        {
+            if (!Enum.TryParse<ClubPosition>(dto.Position, true, out var pos))
+                return BadRequest(new { message = "알 수 없는 직책입니다." });
+
+            // 회장은 1명: 새 회장 지정 시 기존 회장은 직책 해제
+            if (pos == ClubPosition.President && user.Position != ClubPosition.President)
+            {
+                var current = await _db.Users.Where(u => u.Position == ClubPosition.President && u.Id != id).ToListAsync();
+                foreach (var c in current) { c.Position = ClubPosition.None; c.UpdatedAt = DateTime.UtcNow; }
+            }
+            user.Position = pos;
+        }
+
+        if (dto.Role != null)
+        {
+            if (!Enum.TryParse<UserRole>(dto.Role, true, out var role))
+                return BadRequest(new { message = "알 수 없는 권한입니다." });
+
+            if (role != user.Role)
+            {
+                if (!IsAdmin)
+                    return StatusCode(403, new { message = "관리자 지정/해제는 관리자만 할 수 있습니다." });
+
+                if (user.Role == UserRole.Admin && role != UserRole.Admin)
+                {
+                    var adminCount = await _db.Users.CountAsync(u => u.Role == UserRole.Admin && !u.IsDeleted);
+                    if (adminCount <= 1)
+                        return BadRequest(new { message = "마지막 관리자는 해제할 수 없습니다." });
+                }
+                user.Role = role;
+            }
+        }
+
+        if (user.Position != ClubPosition.None || user.Role == UserRole.Admin)
+        {
+            if (user.MemberStatus == MemberStatus.Pending)
+            {
+                user.MemberStatus = MemberStatus.Approved;
+                user.ApprovedAt ??= DateTime.UtcNow;
+                user.ApprovedById ??= CurrentUserId;
+            }
+        }
+
+        user.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = $"{user.Nickname} 님의 직책/권한이 변경되었습니다. (다음 로그인 또는 토큰 갱신 시 반영)",
+            role = user.Role.ToString(),
+            position = user.Position.ToString(),
+            permissions = Permissions.For(user.Role, user.Position)
         });
-        return Ok(result);
+    }
+
+    // ── 운영진 메모 ───────────────────────────────────
+    [HttpPut("members/{id:int}/memo")]
+    [Authorize(Policy = Permissions.MembersApprove)]
+    public async Task<IActionResult> UpdateMemo(int id, [FromBody] UpdateMemberMemoDto dto)
+    {
+        var user = await FindAsync(id);
+        user.AdminMemo = string.IsNullOrWhiteSpace(dto.Memo) ? null : dto.Memo.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "메모가 저장되었습니다." });
+    }
+
+    // ── 권한표 (화면 표시용) ──────────────────────────────
+    [HttpGet("permission-matrix")]
+    public IActionResult GetPermissionMatrix()
+    {
+        var rows = Enum.GetValues<ClubPosition>()
+            .Select(p => new { position = p.ToString(), permissions = Permissions.For(UserRole.Member, p) })
+            .Append(new { position = "Admin", permissions = Permissions.For(UserRole.Admin, ClubPosition.None) });
+        return Ok(new { all = Permissions.All, rows });
+    }
+
+    // ── helpers ──────────────────────────────────────
+    private async Task<User> FindAsync(int id)
+        => await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted)
+           ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+
+    private void GuardNotSelfOrAdmin(User target)
+    {
+        if (target.Id == CurrentUserId)
+            throw new InvalidOperationException("본인 계정의 상태는 변경할 수 없습니다.");
+        if (target.Role == UserRole.Admin && !IsAdmin)
+            throw new InvalidOperationException("관리자 계정은 관리자만 변경할 수 있습니다.");
+    }
+
+    private static string AppendMemo(string? memo, string line)
+        => string.IsNullOrWhiteSpace(memo)
+            ? $"[{DateTime.UtcNow:yyyy-MM-dd}] {line}"
+            : $"{memo}\n[{DateTime.UtcNow:yyyy-MM-dd}] {line}";
+
+    private async Task SafeNotify(Func<Task> send)
+    {
+        try { await send(); }
+        catch (Exception ex) { _logger.LogError(ex, "회원 알림 메일 처리 실패"); }
+    }
+
+    private static MemberListItemDto ToListItem(User u) => new(
+        u.Id, u.Email, u.Nickname, u.State, u.City, u.Phone,
+        u.Level.ToString(), u.Role.ToString(), u.Position.ToString(), u.MemberStatus.ToString(),
+        u.CreatedAt, u.ApprovedAt);
+}
+
+/// <summary>공개 API: 임원진(회장단/코치) 목록 - 클럽소개 페이지용</summary>
+[ApiController]
+[Route("api/members")]
+public class MembersPublicController : ControllerBase
+{
+    private readonly AppDbContext _db;
+    public MembersPublicController(AppDbContext db) => _db = db;
+
+    [HttpGet("executives")]
+    public async Task<IActionResult> GetExecutives()
+    {
+        var list = await _db.Users.AsNoTracking()
+            .Where(u => !u.IsDeleted && u.MemberStatus == MemberStatus.Approved && u.Position != ClubPosition.None)
+            .OrderBy(u => u.Position).ThenBy(u => u.Nickname)
+            .Select(u => new ExecutiveDto(u.Nickname, u.Position.ToString(), u.State, u.City, u.ProfileImageUrl))
+            .ToListAsync();
+        return Ok(list);
     }
 }

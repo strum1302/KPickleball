@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
 import { authApi } from '../api'
+import type { RegisterResult } from '../types'
 import toast from 'react-hot-toast'
 
 const US_STATES = [
@@ -18,14 +18,14 @@ const US_STATES = [
 export default function RegisterPage() {
   const [form, setForm] = useState({
     email: '', password: '', confirmPassword: '',
-    nickname: '', state: '', city: '',
+    nickname: '', state: '', city: '', phone: '', joinMessage: '',
   })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const { setAuth } = useAuthStore()
+  const [done, setDone] = useState<RegisterResult | null>(null)
   const navigate = useNavigate()
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
@@ -47,15 +47,38 @@ export default function RegisterPage() {
         nickname: form.nickname,
         state: form.state,
         city: form.city,
+        phone: form.phone || undefined,
+        joinMessage: form.joinMessage || undefined,
       })
-      setAuth(data.user, data.accessToken, data.refreshToken)
-      toast.success(`${data.user.nickname}님 가입을 환영합니다! 🎉`)
-      navigate('/')
+      // 승인 전에는 로그인되지 않음 → 신청 완료 화면 표시
+      setDone(data)
     } catch (err: any) {
       toast.error(err.response?.data?.message || '회원가입에 실패했습니다.')
     } finally {
       setLoading(false)
     }
+  }
+
+  if (done) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-12">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 w-full max-w-sm p-8 text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">✉️</div>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">가입 신청 완료</h1>
+          <p className="text-sm text-gray-600 leading-relaxed">
+            <b>{done.nickname}</b>님의 가입 신청이 접수되었습니다.<br />
+            운영진 승인 후 <b>{done.email}</b>로<br />안내 메일을 보내드립니다.
+          </p>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-xs text-yellow-800 mt-5 text-left">
+            승인 전에는 로그인할 수 없습니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.
+          </div>
+          <button onClick={() => navigate('/')}
+            className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 text-sm mt-6">
+            홈으로
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -66,7 +89,7 @@ export default function RegisterPage() {
         <div className="text-center mb-8">
           <img src="/logo-full.svg" alt="K-Pickleball" className="w-24 h-28 mx-auto mb-2" />
           <h1 className="text-2xl font-bold text-gray-900">회원가입</h1>
-          <p className="text-gray-500 text-sm mt-1">K-Pickleball 커뮤니티에 참여하세요</p>
+          <p className="text-gray-500 text-sm mt-1">가입 신청 후 운영진 승인을 거쳐 이용할 수 있습니다</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -137,6 +160,21 @@ export default function RegisterPage() {
             </div>
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">연락처</label>
+            <input type="tel" name="phone" value={form.phone}
+              onChange={handleChange} placeholder="예) 847-555-1234" maxLength={30}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">가입 인사 / 자기소개</label>
+            <textarea name="joinMessage" value={form.joinMessage}
+              onChange={handleChange} rows={3} maxLength={1000}
+              placeholder="피클볼 경력, 소속 클럽, 가입 동기 등을 적어주시면 승인에 도움이 됩니다."
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none" />
+          </div>
+
           <button type="submit" disabled={loading}
             className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 transition-colors text-sm mt-2">
             {loading ? (
@@ -145,9 +183,9 @@ export default function RegisterPage() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
                 </svg>
-                가입 중...
+                신청 중...
               </span>
-            ) : '회원가입'}
+            ) : '가입 신청'}
           </button>
         </form>
 

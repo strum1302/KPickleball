@@ -13,3 +13,4 @@ frontend/dist/
 *.user
 .vs/
 logs/
+_backup/

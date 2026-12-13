@@ -2,8 +2,20 @@ namespace KPickleball.Domain.Enums;
 
 public enum UserRole
 {
-    Member = 0,
-    Admin = 1
+    Member = 0,     // 일반 회원
+    Admin = 1       // 관리자 (모든 권한)
+}
+
+// 회장단/운영진 직책 (UserRole과 별개로 1인 1직책)
+public enum ClubPosition
+{
+    None = 0,           // 없음 (일반)
+    President = 1,      // 회장
+    VicePresident = 2,  // 부회장
+    Secretary = 3,      // 총무
+    Auditor = 4,        // 감사
+    HeadCoach = 5,      // 수석코치
+    Coach = 6           // 코치
 }
 
 public enum PlayerLevel
@@ -67,5 +79,6 @@ public enum MemberStatus
 {
     Pending = 0,    // 가입 신청 (승인 대기)
     Approved = 1,   // 정회원 (승인 완료)
-    Rejected = 2    // 거절
+    Rejected = 2,   // 거절
+    Suspended = 3   // 활동 정지
 }

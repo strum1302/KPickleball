@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { postsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
+import { PERM, hasPerm } from '../lib/membership'
 import { ArrowLeft, Link as LinkIcon, Image, Play, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -323,8 +324,8 @@ function ContentPreview({ content }: { content: string }) {
 export default function PostCreatePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const isAdmin = user?.role === 'Admin'
-  const CATEGORIES = isAdmin ? [NOTICE_CATEGORY, ...BASE_CATEGORIES] : BASE_CATEGORIES
+  const canWriteNotice = hasPerm(user, PERM.NoticeWrite)
+  const CATEGORIES = canWriteNotice ? [NOTICE_CATEGORY, ...BASE_CATEGORIES] : BASE_CATEGORIES
   
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')

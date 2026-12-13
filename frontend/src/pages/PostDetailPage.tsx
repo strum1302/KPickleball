@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { postsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
+import { PERM, hasPerm } from '../lib/membership'
 import { formatDistanceToNow } from 'date-fns'
 import { Eye, ThumbsUp, MessageSquare, ArrowLeft, Trash2, Edit } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -265,7 +266,7 @@ export default function PostDetailPage() {
   )
 
   const isAuthor = user?.nickname === post.authorNickname
-  const isAdmin = user?.role === 'Admin'
+  const isAdmin = hasPerm(user, PERM.PostModerate)   // 게시글 관리 권한 (관리자·회장단)
 
   return (
     <div className="max-w-4xl mx-auto">

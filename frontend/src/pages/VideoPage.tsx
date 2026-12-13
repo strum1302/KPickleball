@@ -4,6 +4,8 @@ import { videosApi } from '../api'
 import type { VideoCategory, VideoList } from '../types'
 import { Play, Plus, Eye, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
+import { PERM, hasPerm } from '../lib/membership'
+import toast from 'react-hot-toast'
 import { formatDistanceToNow } from 'date-fns'
 
 const CATEGORIES: { value: VideoCategory | ''; label: string }[] = [
@@ -26,11 +28,12 @@ const photoGallery = [
   { id: 8, url: '/images/gallery/061926_8.jpg', title: '2026 6월 21일 8시 모임' },
   { id: 9, url: '/images/gallery/061926_9.jpg', title: '2026 6월 21일 8시 모임' },
 ]
+// 백엔드 VideoCategory enum 값과 일치 (Lesson=0, Match=1, Highlight=2, Tips=3)
 const CATEGORY_MAP: Record<VideoCategory, number> = {
-  'Lesson': 1,
-  'Match': 2,
-  'Highlight': 3,
-  'Tips': 4,
+  'Lesson': 0,
+  'Match': 1,
+  'Highlight': 2,
+  'Tips': 3,
 }
 function VideoCard({ video }: { video: VideoList }) {
   const [playing, setPlaying] = useState(false)
@@ -78,9 +81,11 @@ function VideoCard({ video }: { video: VideoList }) {
 }
 
 function AddVideoModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+  const { user } = useAuthStore()
+  const canUploadLesson = hasPerm(user, PERM.LessonUpload)   // 레슨 영상은 코치·운영진만
   const [form, setForm] = useState({
     title: '', description: '', youTubeVideoId: '',
-    thumbnailUrl: '', category: 'Lesson' as VideoCategory
+    thumbnailUrl: '', category: (canUploadLesson ? 'Lesson' : 'Match') as VideoCategory
   })
   const [loading, setLoading] = useState(false)
 
@@ -102,6 +107,8 @@ const handleSubmit = async (e: React.FormEvent) => {
     })
     onSuccess()
     onClose()
+  } catch (err: any) {
+    toast.error(err.response?.data?.message || '영상 등록에 실패했습니다.')
   } finally {
     setLoading(false)
   }
@@ -128,7 +135,7 @@ const handleSubmit = async (e: React.FormEvent) => {
             <select value={form.category}
               onChange={e => setForm(f => ({ ...f, category: e.target.value as VideoCategory }))}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500">
-              {CATEGORIES.filter(c => c.value).map(c => (
+              {CATEGORIES.filter(c => c.value && (c.value !== 'Lesson' || canUploadLesson)).map(c => (
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>

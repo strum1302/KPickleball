@@ -5,7 +5,17 @@ public record RegisterDto(
     string Password,
     string Nickname,
     string? State,
-    string? City
+    string? City,
+    string? Phone = null,
+    string? JoinMessage = null
+);
+
+/// <summary>가입 신청 결과 (승인 전이므로 토큰을 발급하지 않음)</summary>
+public record RegisterResultDto(
+    string Message,
+    string Email,
+    string Nickname,
+    string MemberStatus
 );
 
 public record LoginDto(
@@ -27,7 +37,10 @@ public record UserDto(
     string? State,
     string? City,
     string Level,
-    string Role
+    string Role,
+    string Position,
+    string MemberStatus,
+    IReadOnlyList<string> Permissions
 );
 
 public record RefreshTokenDto(string RefreshToken);
