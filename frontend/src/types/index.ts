@@ -102,7 +102,7 @@ export interface Attachment {
 }
 
 // ── Video ──────────────────────────────────────────
-export type VideoCategory = 'Lesson' | 'Match' | 'Highlight' | 'Tips'
+export type VideoCategory = 'Lesson' | 'Match' | 'Highlight' | 'Tips' | 'Event'
 
 export interface VideoList {
   id: number

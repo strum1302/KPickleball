@@ -40,7 +40,8 @@ public enum VideoCategory
     Lesson = 0,       // 레슨
     Match = 1,        // 경기
     Highlight = 2,    // 하이라이트
-    Tips = 3          // 팁/전략
+    Tips = 3,         // 팁/전략
+    Event = 4         // 행사
 }
 
 public enum ClubMemberRole

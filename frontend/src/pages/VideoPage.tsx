@@ -14,6 +14,7 @@ const CATEGORIES: { value: VideoCategory | ''; label: string }[] = [
   { value: 'Match', label: '경기' },
   { value: 'Highlight', label: '하이라이트' },
   { value: 'Tips', label: '팁/전략' },
+  { value: 'Event', label: '행사' },
 ]
 
 // 사진 갤러리 샘플 데이터 (나중에 DB 연동 가능)
@@ -28,12 +29,13 @@ const photoGallery = [
   { id: 8, url: '/images/gallery/061926_8.jpg', title: '2026 6월 21일 8시 모임' },
   { id: 9, url: '/images/gallery/061926_9.jpg', title: '2026 6월 21일 8시 모임' },
 ]
-// 백엔드 VideoCategory enum 값과 일치 (Lesson=0, Match=1, Highlight=2, Tips=3)
+// 백엔드 VideoCategory enum 값과 일치 (Lesson=0, Match=1, Highlight=2, Tips=3, Event=4)
 const CATEGORY_MAP: Record<VideoCategory, number> = {
   'Lesson': 0,
   'Match': 1,
   'Highlight': 2,
   'Tips': 3,
+  'Event': 4,
 }
 function VideoCard({ video }: { video: VideoList }) {
   const [playing, setPlaying] = useState(false)
