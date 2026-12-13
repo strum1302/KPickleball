@@ -39,7 +39,7 @@ export default function Layout() {
       {/* 상단 정보 바 */}
       <div className="bg-gray-800 text-gray-300 text-xs py-1.5 px-4">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
-          <span>문의: info@kpickleball.us</span>
+          <span>문의: info@kpickleballs.com</span>
           <span>Chicago, Illinois, USA</span>
         </div>
       </div>
@@ -183,7 +183,7 @@ export default function Layout() {
             </div>
             <div>
               <h4 className="text-white font-bold mb-3">연락처</h4>
-              <p className="text-sm">Email: info@kpickleball.us</p>
+              <p className="text-sm">Email: info@kpickleballs.com</p>
               <p className="text-sm mt-1">Chicago, Illinois, USA</p>
             </div>
           </div>
