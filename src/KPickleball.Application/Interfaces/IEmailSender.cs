@@ -13,4 +13,5 @@ public interface IMemberNotificationService
     Task NotifyApprovedAsync(Domain.Entities.User member);
     Task NotifyRejectedAsync(Domain.Entities.User member, string? reason);
     Task SendPasswordResetAsync(Domain.Entities.User member, string token);
+    Task<bool> SendWelcomeAsync(Domain.Entities.User member, string token, int validDays);
 }

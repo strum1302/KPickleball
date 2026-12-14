@@ -99,6 +99,22 @@ public class MemberNotificationService : IMemberNotificationService
 <p style=""color:#6b7280;font-size:13px;margin-top:20px"">본인이 요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.</p>"));
     }
 
+    /// <summary>운영진이 등록한 회원에게: 계정 생성 안내 + 비밀번호 설정 링크</summary>
+    public Task<bool> SendWelcomeAsync(User u, string token, int validDays)
+    {
+        var link = $"{SiteUrl}/reset-password?email={Uri.EscapeDataString(u.Email)}&token={Uri.EscapeDataString(token)}";
+        return _email.SendAsync(new[] { u.Email },
+            "[K-Pickleball] 회원 등록 안내 - 비밀번호를 설정해 주세요",
+            Wrap($@"
+<p><b>{H(u.Nickname)}</b>님, K-Pickleball 운영진이 회원으로 등록해 드렸습니다. 환영합니다!</p>
+<p>아래 버튼을 눌러 비밀번호를 설정하면 바로 로그인할 수 있습니다. (링크는 <b>{validDays}일 동안 한 번만</b> 사용 가능)</p>
+<p style=""margin-top:20px"">
+  <a href=""{link}"" style=""background:#16a34a;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none"">비밀번호 설정하기</a>
+</p>
+<p style=""color:#6b7280;font-size:13px;margin-top:20px"">로그인 이메일: {H(u.Email)}<br>
+링크가 만료되면 로그인 화면의 '비밀번호 찾기'를 이용하거나 운영진에게 문의하세요.</p>"));
+    }
+
     /// <summary>가입 승인 권한이 있는 승인된 회원 + 설정의 추가 수신자</summary>
     private async Task<List<string>> GetApproverEmailsAsync()
     {

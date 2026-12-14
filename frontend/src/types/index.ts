@@ -64,6 +64,15 @@ export interface MemberDetail extends MemberListItem {
   commentCount: number
 }
 
+export interface CreateMemberResult {
+  id: number
+  email: string
+  nickname: string
+  tempPassword: string
+  welcomeEmailSent: boolean
+  message: string
+}
+
 export interface MemberStats {
   pending: number
   approved: number

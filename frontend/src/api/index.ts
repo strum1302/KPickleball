@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { Profile, RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
+import type { Profile, RegisterResult, CreateMemberResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -169,6 +169,10 @@ export const membersApi = {
   setRole: (id: number, data: { role?: string; position?: string }) =>
     api.put(`/admin/members/${id}/role`, data),
   setMemo: (id: number, memo: string) => api.put(`/admin/members/${id}/memo`, { memo }),
+  create: (data: {
+    email: string; nickname: string; phone?: string; state?: string; city?: string
+    position?: string; sendWelcomeEmail: boolean
+  }) => api.post<CreateMemberResult>('/admin/members', data).then(r => r.data),
   tempPassword: (id: number) =>
     api.post<{ tempPassword: string; message: string }>(`/admin/members/${id}/temp-password`).then(r => r.data),
   executives: () =>

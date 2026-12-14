@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Search, X, Check, Ban, RotateCcw, Save, Shield, KeyRound, Copy } from 'lucide-react'
+import { Search, X, Check, Ban, RotateCcw, Save, Shield, KeyRound, Copy, UserPlus } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import api, { membersApi } from '../api'
-import type { MemberListItem } from '../types'
+import type { MemberListItem, CreateMemberResult } from '../types'
+import { US_STATES } from '../lib/usStates'
 import {
   PERM, hasPerm, POSITIONS, POSITION_LABEL, POSITION_COLOR, ROLE_LABEL,
   STATUS_LABEL, PERMISSION_LABEL, displayTitle,
@@ -47,6 +48,7 @@ export default function AdminPage() {
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
 
   const { data: stats } = useQuery({
     queryKey: ['member-stats'], queryFn: membersApi.stats, enabled: canView,
@@ -99,14 +101,22 @@ export default function AdminPage() {
   return (
     <div>
       {/* 헤더 */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">회원 관리</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          가입 신청 승인, 회원 상태·직책·권한을 관리합니다
-          <span className="ml-2 text-xs text-gray-400">
-            (내 직함: {displayTitle(user?.role, user?.position)})
-          </span>
-        </p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">회원 관리</h1>
+          <p className="text-gray-500 text-sm mt-1">
+            가입 신청 승인, 회원 상태·직책·권한을 관리합니다
+            <span className="ml-2 text-xs text-gray-400">
+              (내 직함: {displayTitle(user?.role, user?.position)})
+            </span>
+          </p>
+        </div>
+        {canApprove && (
+          <button onClick={() => setShowCreate(true)}
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700">
+            <UserPlus size={16} /> 회원 등록
+          </button>
+        )}
       </div>
 
       {/* 통계 */}
@@ -186,7 +196,7 @@ export default function AdminPage() {
       {tab === 'officers' && (
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 text-sm text-gray-600">
-            직책은 회원을 클릭한 뒤 상세 화면에서 지정합니다. 회장은 1명만 지정되며, 새로 지정하면 기존 회장은 해제됩니다.
+            직책은 회원을 클릭한 뒤 상세 화면에서 지정합니다. 회장·반장은 여러 명 지정할 수 있고, 수석회장은 1명이라 새로 지정하면 기존 수석회장은 회장으로 바뀝니다.
           </div>
           <MemberTable rows={officers} loading={officersLoading} onOpen={setSelectedId} />
         </div>
@@ -198,6 +208,134 @@ export default function AdminPage() {
       {selectedId != null && (
         <MemberDrawer id={selectedId} onClose={() => setSelectedId(null)} onChanged={refresh} />
       )}
+      {showCreate && (
+        <CreateMemberModal onClose={() => setShowCreate(false)} onCreated={refresh} />
+      )}
+    </div>
+  )
+}
+
+// ── 회원 직접 등록 ─────────────────────────────────────
+function CreateMemberModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { user } = useAuthStore()
+  const canRoles = hasPerm(user, PERM.MembersRoles)
+  const [form, setForm] = useState({
+    email: '', nickname: '', phone: '', state: 'Illinois', city: '', position: 'None', sendWelcomeEmail: true,
+  })
+  const [saving, setSaving] = useState(false)
+  const [result, setResult] = useState<CreateMemberResult | null>(null)
+  const set = (k: keyof typeof form, v: string | boolean) => setForm(f => ({ ...f, [k]: v }))
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      const r = await membersApi.create({
+        email: form.email.trim(), nickname: form.nickname.trim(),
+        phone: form.phone || undefined, state: form.state || undefined, city: form.city || undefined,
+        position: canRoles && form.position !== 'None' ? form.position : undefined,
+        sendWelcomeEmail: form.sendWelcomeEmail,
+      })
+      setResult(r)
+      onCreated()
+    } catch (err) {
+      toast.error(errMsg(err, '회원 등록에 실패했습니다.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500'
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={result ? onClose : undefined}>
+      <div className="bg-white rounded-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold">{result ? '등록 완료' : '회원 등록'}</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
+        </div>
+
+        {result ? (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-700">{result.message}</p>
+            <div className="text-sm bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-1">
+              <p><span className="text-gray-500 w-20 inline-block">로그인 이메일</span> <b>{result.email}</b></p>
+              <p><span className="text-gray-500 w-20 inline-block">닉네임</span> {result.nickname}</p>
+            </div>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-xs text-amber-800 mb-2">
+                임시 비밀번호 — {result.welcomeEmailSent ? '메일을 못 받는 경우' : '회원에게 직접'} 전달해 주세요.
+                <b> 이 창을 닫으면 다시 볼 수 없습니다.</b> 회원은 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 bg-white border border-amber-200 rounded px-3 py-2 text-lg font-mono tracking-wider text-gray-900">
+                  {result.tempPassword}
+                </code>
+                <button onClick={() => { navigator.clipboard?.writeText(result.tempPassword); toast.success('복사했습니다.') }}
+                  className="p-2 border border-amber-300 rounded hover:bg-amber-100" title="복사"><Copy size={16} /></button>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => { setResult(null); setForm(f => ({ ...f, email: '', nickname: '', phone: '', city: '', position: 'None' })) }}
+                className="flex-1 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">계속 등록</button>
+              <button onClick={onClose} className="flex-1 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700">닫기</button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <label className="block text-sm">
+              <span className="text-gray-700 font-medium">이메일 * <span className="text-xs text-gray-400 font-normal">(로그인 아이디)</span></span>
+              <input type="email" value={form.email} onChange={e => set('email', e.target.value)} required autoFocus className={`${input} mt-1`} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-gray-700 font-medium">닉네임 (이름) *</span>
+              <input value={form.nickname} onChange={e => set('nickname', e.target.value)} required minLength={2} maxLength={50} className={`${input} mt-1`} />
+            </label>
+            <label className="block text-sm">
+              <span className="text-gray-700 font-medium">연락처</span>
+              <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} maxLength={30} placeholder="예) 847-555-1234" className={`${input} mt-1`} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm">
+                <span className="text-gray-700 font-medium">주(State)</span>
+                <select value={form.state} onChange={e => set('state', e.target.value)} className={`${input} mt-1 bg-white`}>
+                  <option value="">선택</option>
+                  {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="text-gray-700 font-medium">도시</span>
+                <input value={form.city} onChange={e => set('city', e.target.value)} maxLength={100} className={`${input} mt-1`} />
+              </label>
+            </div>
+            {canRoles && (
+              <label className="block text-sm">
+                <span className="text-gray-700 font-medium">직책</span>
+                <select value={form.position} onChange={e => set('position', e.target.value)} className={`${input} mt-1 bg-white`}>
+                  {POSITIONS.map(p => <option key={p} value={p}>{POSITION_LABEL[p]}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="flex items-start gap-2 text-sm pt-1">
+              <input type="checkbox" checked={form.sendWelcomeEmail} onChange={e => set('sendWelcomeEmail', e.target.checked)} className="mt-0.5" />
+              <span className="text-gray-700">
+                환영 메일 보내기
+                <span className="block text-xs text-gray-400">회원이 메일의 링크로 직접 비밀번호를 설정합니다 (3일간 유효)</span>
+              </span>
+            </label>
+            <p className="text-xs text-gray-500 bg-gray-50 rounded p-2">
+              등록한 회원은 승인 절차 없이 바로 <b>정회원</b>이 되며, 임시 비밀번호가 함께 발급됩니다.
+            </p>
+            <div className="flex gap-3 pt-1">
+              <button type="button" onClick={onClose} className="flex-1 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">취소</button>
+              <button type="submit" disabled={saving}
+                className="flex-1 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50">
+                {saving ? '등록 중...' : '등록'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </div>
   )
 }

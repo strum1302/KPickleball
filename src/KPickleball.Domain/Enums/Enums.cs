@@ -15,7 +15,11 @@ public enum ClubPosition
     Secretary = 3,      // 총무
     Auditor = 4,        // 감사
     HeadCoach = 5,      // 수석코치
-    Coach = 6           // 코치
+    Coach = 6,          // 코치
+    ChiefPresident = 7, // 수석회장 (1명)
+    GroupLeader = 8     // 반장 (요일별 모임 담당 등)
+    // ※ DB에는 숫자로 저장되므로 기존 값은 바꾸지 말고 새 직책은 끝에 추가.
+    //   화면 표시 순서는 Permissions.Rank()에서 정함.
 }
 
 public enum PlayerLevel

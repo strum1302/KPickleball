@@ -364,10 +364,7 @@ public class AuthService : IAuthService
         var user = await _userRepo.GetByIdAsync(userId)
             ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
 
-        // 헷갈리는 문자(0/O, 1/l/I) 제외
-        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-        var temp = new string(Enumerable.Range(0, 10)
-            .Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)]).ToArray());
+        var temp = NewTempPassword();
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(temp);
         user.MustChangePassword = true;
@@ -378,6 +375,73 @@ public class AuthService : IAuthService
         user.UpdatedAt = DateTime.UtcNow;
         await _userRepo.SaveChangesAsync();
         return temp;
+    }
+
+    // 헷갈리는 문자(0/O, 1/l/I) 제외한 10자리
+    private static string NewTempPassword()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        return new string(Enumerable.Range(0, 10)
+            .Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)]).ToArray());
+    }
+
+    private const int WelcomeLinkDays = 3;
+
+    public async Task<CreateMemberResultDto> CreateMemberAsync(CreateMemberDto dto, ClubPosition position, int createdById)
+    {
+        var email = (dto.Email ?? "").Trim().ToLower();
+        var nickname = (dto.Nickname ?? "").Trim();
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@') || email.Length > 200)
+            throw new InvalidOperationException("올바른 이메일을 입력해주세요.");
+        if (nickname.Length < 2 || nickname.Length > 50)
+            throw new InvalidOperationException("닉네임은 2~50자로 입력해주세요.");
+        if (await _userRepo.EmailExistsAsync(email))
+            throw new InvalidOperationException("이미 가입된 이메일입니다.");
+        if (await _userRepo.NicknameExistsAsync(nickname))
+            throw new InvalidOperationException("이미 사용 중인 닉네임입니다.");
+
+        string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        var temp = NewTempPassword();
+        var user = new User
+        {
+            Email = email,
+            Nickname = nickname,
+            Phone = Clean(dto.Phone),
+            State = Clean(dto.State),
+            City = Clean(dto.City),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(temp),
+            MustChangePassword = true,
+            Role = UserRole.Member,
+            Position = position,
+            MemberStatus = MemberStatus.Approved,
+            ApprovedAt = DateTime.UtcNow,
+            ApprovedById = createdById,
+            AdminMemo = $"[{DateTime.UtcNow:yyyy-MM-dd}] 운영진이 직접 등록",
+        };
+
+        string? token = null;
+        if (dto.SendWelcomeEmail)
+        {
+            token = NewUrlSafeToken();
+            user.PasswordResetTokenHash = Sha256Hex(token);
+            user.PasswordResetExpiry = DateTime.UtcNow.AddDays(WelcomeLinkDays);
+        }
+
+        await _userRepo.AddAsync(user);
+        await _userRepo.SaveChangesAsync();
+
+        var sent = false;
+        if (token != null)
+        {
+            try { sent = await _notify.SendWelcomeAsync(user, token, WelcomeLinkDays); }
+            catch (Exception ex) { _logger.LogError(ex, "환영 메일 처리 실패: {Email}", user.Email); }
+        }
+
+        var msg = $"{nickname} 님을 정회원으로 등록했습니다." +
+                  (dto.SendWelcomeEmail
+                      ? (sent ? " 비밀번호 설정 메일을 보냈습니다." : " (메일 발송 실패 - 임시 비밀번호를 직접 전달해 주세요)")
+                      : "");
+        return new CreateMemberResultDto(user.Id, user.Email, user.Nickname, temp, sent, msg);
     }
 
     private static ProfileDto ToProfile(User u) => new(

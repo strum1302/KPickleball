@@ -18,6 +18,8 @@ public interface IAuthService
     Task<ProfileDto> UpdateProfileAsync(int userId, UpdateProfileDto dto);
     /// <summary>운영진용: 임시 비밀번호 발급 (다음 로그인 때 변경 필요). 발급한 비밀번호 원문을 반환</summary>
     Task<string> IssueTemporaryPasswordAsync(int userId);
+    /// <summary>운영진용: 회원 직접 등록 (정회원 + 임시 비밀번호, 선택 시 비밀번호 설정 메일)</summary>
+    Task<CreateMemberResultDto> CreateMemberAsync(CreateMemberDto dto, Domain.Enums.ClubPosition position, int createdById);
     string GenerateAccessToken(User user);
     string GenerateRefreshToken();
  

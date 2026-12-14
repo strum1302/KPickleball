@@ -52,27 +52,31 @@ export const ROLE_LABEL: Record<string, string> = {
 }
 
 export const POSITIONS = [
-  'None', 'President', 'VicePresident', 'Secretary', 'Auditor', 'HeadCoach', 'Coach',
+  'None', 'ChiefPresident', 'President', 'VicePresident', 'Secretary', 'Auditor', 'HeadCoach', 'Coach', 'GroupLeader',
 ] as const
 export type Position = typeof POSITIONS[number]
 
 export const POSITION_LABEL: Record<string, string> = {
   None: '없음',
+  ChiefPresident: '수석회장',
   President: '회장',
   VicePresident: '부회장',
   Secretary: '총무',
   Auditor: '감사',
   HeadCoach: '수석코치',
   Coach: '코치',
+  GroupLeader: '반장',
 }
 
 export const POSITION_COLOR: Record<string, string> = {
+  ChiefPresident: 'bg-red-100 text-red-800',
   President: 'bg-amber-100 text-amber-800',
   VicePresident: 'bg-orange-100 text-orange-700',
   Secretary: 'bg-sky-100 text-sky-700',
   Auditor: 'bg-slate-100 text-slate-700',
   HeadCoach: 'bg-emerald-100 text-emerald-800',
   Coach: 'bg-green-100 text-green-700',
+  GroupLeader: 'bg-teal-100 text-teal-700',
 }
 
 export const STATUS_LABEL: Record<string, { label: string; color: string }> = {

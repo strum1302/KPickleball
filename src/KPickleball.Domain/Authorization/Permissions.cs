@@ -26,12 +26,14 @@ public static class Permissions
 
     private static readonly Dictionary<ClubPosition, string[]> ByPosition = new()
     {
+        [ClubPosition.ChiefPresident] = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage },
         [ClubPosition.President]     = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage },
         [ClubPosition.VicePresident] = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage },
         [ClubPosition.Secretary]     = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage },
         [ClubPosition.Auditor]       = new[] { MembersView },
         [ClubPosition.HeadCoach]     = new[] { MembersView, NoticeWrite, LessonUpload },
         [ClubPosition.Coach]         = new[] { LessonUpload },
+        [ClubPosition.GroupLeader]   = new[] { NoticeWrite },
         [ClubPosition.None]          = Array.Empty<string>(),
     };
 
@@ -43,4 +45,18 @@ public static class Permissions
 
     public static bool Has(UserRole role, ClubPosition position, string permission)
         => For(role, position).Contains(permission);
+
+    /// <summary>화면 표시 순서 (작을수록 앞). enum 숫자와 별개.</summary>
+    public static readonly ClubPosition[] DisplayOrder =
+    {
+        ClubPosition.ChiefPresident, ClubPosition.President, ClubPosition.VicePresident,
+        ClubPosition.Secretary, ClubPosition.Auditor, ClubPosition.HeadCoach,
+        ClubPosition.Coach, ClubPosition.GroupLeader, ClubPosition.None,
+    };
+
+    public static int Rank(ClubPosition p)
+    {
+        var i = Array.IndexOf(DisplayOrder, p);
+        return i < 0 ? DisplayOrder.Length : i;
+    }
 }

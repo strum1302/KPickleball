@@ -83,12 +83,11 @@ public class AdminController : ControllerBase
                 (u.Phone != null && u.Phone.Contains(k)));
         }
 
-        var list = await query
+        var list = (await query.ToListAsync())
             .OrderBy(u => u.MemberStatus == MemberStatus.Pending ? 0 : 1)
-            .ThenBy(u => u.Position == ClubPosition.None ? 1 : 0)
-            .ThenBy(u => u.Position)
+            .ThenBy(u => Permissions.Rank(u.Position))      // 수석회장 → 회장 → 부회장 … → 반장 → 일반
             .ThenByDescending(u => u.CreatedAt)
-            .ToListAsync();
+            .ToList();
 
         return Ok(list.Select(ToListItem));
     }
@@ -196,11 +195,11 @@ public class AdminController : ControllerBase
             if (!Enum.TryParse<ClubPosition>(dto.Position, true, out var pos))
                 return BadRequest(new { message = "알 수 없는 직책입니다." });
 
-            // 회장은 1명: 새 회장 지정 시 기존 회장은 직책 해제
-            if (pos == ClubPosition.President && user.Position != ClubPosition.President)
+            // 수석회장은 1명: 새로 지정하면 기존 수석회장은 회장으로 변경 (회장은 여러 명 가능)
+            if (pos == ClubPosition.ChiefPresident && user.Position != ClubPosition.ChiefPresident)
             {
-                var current = await _db.Users.Where(u => u.Position == ClubPosition.President && u.Id != id).ToListAsync();
-                foreach (var c in current) { c.Position = ClubPosition.None; c.UpdatedAt = DateTime.UtcNow; }
+                var current = await _db.Users.Where(u => u.Position == ClubPosition.ChiefPresident && u.Id != id).ToListAsync();
+                foreach (var c in current) { c.Position = ClubPosition.President; c.UpdatedAt = DateTime.UtcNow; }
             }
             user.Position = pos;
         }
@@ -247,6 +246,33 @@ public class AdminController : ControllerBase
         });
     }
 
+    // ── 회원 직접 등록 ─────────────────────────────────
+    // 바로 정회원. 직책은 직책 지정 권한(members.roles)이 있을 때만 반영. 관리자(Admin) 지정은 여기서 불가.
+    [HttpPost("members")]
+    [Authorize(Policy = Permissions.MembersApprove)]
+    public async Task<IActionResult> CreateMember([FromBody] CreateMemberDto dto)
+    {
+        var position = ClubPosition.None;
+        if (!string.IsNullOrWhiteSpace(dto.Position) && dto.Position != nameof(ClubPosition.None))
+        {
+            if (!Enum.TryParse(dto.Position, true, out position))
+                return BadRequest(new { message = "알 수 없는 직책입니다." });
+            if (!User.HasClaim(Permissions.ClaimType, Permissions.MembersRoles))
+                return StatusCode(403, new { message = "직책 지정 권한이 없습니다. 직책 없이 등록한 뒤 회장/관리자에게 요청하세요." });
+
+            // 수석회장은 1명
+            if (position == ClubPosition.ChiefPresident)
+            {
+                var current = await _db.Users.Where(u => u.Position == ClubPosition.ChiefPresident).ToListAsync();
+                foreach (var c in current) { c.Position = ClubPosition.President; c.UpdatedAt = DateTime.UtcNow; }
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        var result = await _auth.CreateMemberAsync(dto, position, CurrentUserId);
+        return Ok(result);
+    }
+
     // ── 임시 비밀번호 발급 ─────────────────────────────
     // 메일을 받을 수 없는 회원용. 발급한 비밀번호는 이 응답에서 한 번만 보여주고 저장하지 않음.
     [HttpPost("members/{id:int}/temp-password")]
@@ -281,7 +307,7 @@ public class AdminController : ControllerBase
     [HttpGet("permission-matrix")]
     public IActionResult GetPermissionMatrix()
     {
-        var rows = Enum.GetValues<ClubPosition>()
+        var rows = Permissions.DisplayOrder
             .Select(p => new { position = p.ToString(), permissions = Permissions.For(UserRole.Member, p) })
             .Append(new { position = "Admin", permissions = Permissions.For(UserRole.Admin, ClubPosition.None) });
         return Ok(new { all = Permissions.All, rows });
@@ -330,9 +356,9 @@ public class MembersPublicController : ControllerBase
     {
         var list = await _db.Users.AsNoTracking()
             .Where(u => !u.IsDeleted && u.MemberStatus == MemberStatus.Approved && u.Position != ClubPosition.None)
-            .OrderBy(u => u.Position).ThenBy(u => u.Nickname)
-            .Select(u => new ExecutiveDto(u.Nickname, u.Position.ToString(), u.State, u.City, u.ProfileImageUrl))
             .ToListAsync();
-        return Ok(list);
+        return Ok(list
+            .OrderBy(u => Permissions.Rank(u.Position)).ThenBy(u => u.Nickname)
+            .Select(u => new ExecutiveDto(u.Nickname, u.Position.ToString(), u.State, u.City, u.ProfileImageUrl)));
     }
 }
