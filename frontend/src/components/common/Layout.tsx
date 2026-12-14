@@ -2,7 +2,7 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { PERM, hasPerm, displayTitle } from '../../lib/membership'
+import { PERM, hasPerm, displayTitle, isApprovedMember } from '../../lib/membership'
 
 export default function Layout() {
   const { isAuthenticated, user, logout } = useAuthStore()
@@ -10,6 +10,7 @@ export default function Layout() {
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const canManage = hasPerm(user, PERM.MembersView)
+  const isMember = isApprovedMember(isAuthenticated, user)
   const title = user && (user.role === 'Admin' || (user.position && user.position !== 'None'))
     ? displayTitle(user.role, user.position) : null
 
@@ -18,15 +19,16 @@ export default function Layout() {
     navigate('/')
   }
 
+  // membersOnly: 로그인한 승인 회원에게만 보이는 메뉴
   const navLinks = [
     { to: '/', label: 'HOME' },
     { to: '/about', label: '클럽소개' },
-    { to: '/board', label: '게시판' },
-    { to: '/tournaments', label: '대회/일정' },
-    { to: '/clubs', label: '클럽목록' },
-    { to: '/videos', label: '갤러리' },
+    { to: '/board', label: '게시판', membersOnly: true },
+    { to: '/tournaments', label: '대회/일정', membersOnly: true },
+    { to: '/clubs', label: '클럽목록', membersOnly: true },
+    { to: '/videos', label: '갤러리', membersOnly: true },
     { to: '/courts', label: '코트찾기' },
-  ]
+  ].filter(link => !link.membersOnly || isMember)
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/'
@@ -176,9 +178,15 @@ export default function Layout() {
               <h4 className="text-white font-bold mb-3">바로가기</h4>
               <ul className="space-y-1 text-sm">
                 <li><Link to="/about" className="hover:text-white">클럽소개</Link></li>
-                <li><Link to="/board" className="hover:text-white">게시판</Link></li>
-                <li><Link to="/tournaments" className="hover:text-white">대회정보</Link></li>
-                <li><Link to="/clubs" className="hover:text-white">클럽목록</Link></li>
+                {isMember && (
+                  <>
+                    <li><Link to="/board" className="hover:text-white">게시판</Link></li>
+                    <li><Link to="/tournaments" className="hover:text-white">대회정보</Link></li>
+                    <li><Link to="/clubs" className="hover:text-white">클럽목록</Link></li>
+                    <li><Link to="/videos" className="hover:text-white">갤러리</Link></li>
+                  </>
+                )}
+                <li><Link to="/courts" className="hover:text-white">코트찾기</Link></li>
               </ul>
             </div>
             <div>

@@ -91,6 +91,7 @@ builder.Services.AddScoped<IYouTubeService, YouTubeService>();
 builder.Services.AddScoped<ICourtService, CourtService>();
 builder.Services.AddHttpClient<IEmailSender, BrevoEmailService>();           // 이메일 (Brevo HTTPS API)
 builder.Services.AddScoped<IMemberNotificationService, MemberNotificationService>();
+builder.Services.AddHttpClient<IImageStorage, SupabaseStorageService>();      // 사진 저장 (Supabase Storage)
 // ── DI - Repositories ────────────────────────────
 builder.Services.AddScoped<IUserRepository, KPickleball.Infrastructure.Repositories.UserRepository>();
 builder.Services.AddScoped<IPostRepository, KPickleball.Infrastructure.Repositories.PostRepository>();

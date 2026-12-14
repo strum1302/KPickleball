@@ -109,7 +109,7 @@ export interface VideoList {
   title: string
   youTubeVideoId: string
   thumbnailUrl: string
-  category: VideoCategory
+  category: VideoCategory | number   // API는 숫자(enum 값)로 보냄
   authorNickname: string
   viewCount: number
   createdAt: string
@@ -143,6 +143,19 @@ export interface TournamentList {
 }
 
 // ── Common ─────────────────────────────────────────
+// ── 사진 갤러리 ────────────────────────────────────
+export type PhotoCategory = 'Event' | 'Meeting' | 'Match' | 'Etc'
+
+export interface GalleryPhoto {
+  id: number
+  title: string
+  imageUrl: string
+  category: PhotoCategory
+  takenAt?: string
+  sortOrder: number
+  createdAt: string
+}
+
 export interface PagedResult<T> {
   items: T[]
   totalCount: number

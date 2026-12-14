@@ -31,8 +31,14 @@ public interface IPostRepository : IRepository<Domain.Entities.Post>
 
 public interface IVideoRepository : IRepository<Domain.Entities.Video>
 {
+    /// <param name="sort">custom(기본, 운영진 지정 순서) | latest | oldest | views</param>
     Task<(List<Domain.Entities.Video> Videos, int Total)> GetPagedAsync(
-        Domain.Enums.VideoCategory? category, int page, int pageSize);
+        Domain.Enums.VideoCategory? category, int page, int pageSize, string? sort = null);
+
+    Task<int> GetMaxSortOrderAsync();
+
+    /// <summary>화면에 보이는 순서대로 받은 id 목록에 맞춰 SortOrder 재배치</summary>
+    Task ReorderAsync(IReadOnlyList<int> orderedIds);
 }
 
 public interface IClubRepository : IRepository<Domain.Entities.Club>

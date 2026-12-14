@@ -151,7 +151,7 @@ public class VideoRepository : Repository<Video>, IVideoRepository
     public VideoRepository(AppDbContext db) : base(db) { }
 
     public async Task<(List<Video> Videos, int Total)> GetPagedAsync(
-        VideoCategory? category, int page, int pageSize)
+        VideoCategory? category, int page, int pageSize, string? sort = null)
     {
         var query = _db.Videos
             .Include(v => v.User)
@@ -160,7 +160,13 @@ public class VideoRepository : Repository<Video>, IVideoRepository
         if (category.HasValue)
             query = query.Where(v => v.Category == category.Value);
 
-        query = query.OrderByDescending(v => v.CreatedAt);
+        query = (sort ?? "custom").ToLower() switch
+        {
+            "latest" => query.OrderByDescending(v => v.CreatedAt),
+            "oldest" => query.OrderBy(v => v.CreatedAt),
+            "views"  => query.OrderByDescending(v => v.ViewCount).ThenByDescending(v => v.CreatedAt),
+            _        => query.OrderByDescending(v => v.SortOrder).ThenByDescending(v => v.CreatedAt),
+        };
 
         var total = await query.CountAsync();
         var videos = await query
@@ -169,6 +175,54 @@ public class VideoRepository : Repository<Video>, IVideoRepository
             .ToListAsync();
 
         return (videos, total);
+    }
+
+    public async Task<int> GetMaxSortOrderAsync()
+        => await _db.Videos.IgnoreQueryFilters().MaxAsync(v => (int?)v.SortOrder) ?? 0;
+
+    public async Task ReorderAsync(IReadOnlyList<int> orderedIds)
+    {
+        await SortOrderHelper.ReorderAsync(_db, _db.Videos, orderedIds,
+            v => v.SortOrder, (v, o) => v.SortOrder = o, v => v.CreatedAt);
+    }
+}
+
+/// <summary>
+/// 순서 지정 공통 로직: 화면에 보이는 id 순서대로, 그 항목들이 가진 SortOrder 값을 큰 값부터 다시 배정.
+/// (다른 페이지/분류 항목의 위치는 그대로 유지됨) 중복 값이 있으면 전체를 먼저 재번호.
+/// </summary>
+public static class SortOrderHelper
+{
+    public static async Task ReorderAsync<T>(AppDbContext db, DbSet<T> set, IReadOnlyList<int> orderedIds,
+        Func<T, int> getOrder, Action<T, int> setOrder, Func<T, DateTime> getCreated)
+        where T : Domain.Common.BaseEntity
+    {
+        var ids = orderedIds.Distinct().ToList();
+        if (ids.Count < 2) return;
+
+        var items = await set.Where(x => ids.Contains(x.Id)).ToListAsync();
+        if (items.Count != ids.Count)
+            throw new KeyNotFoundException("순서를 바꿀 항목 중 일부를 찾을 수 없습니다.");
+
+        var values = items.Select(getOrder).ToList();
+        if (values.Distinct().Count() != values.Count)
+        {
+            // 값이 겹치면 전체를 현재 순서대로 n..1 재번호
+            var all = (await set.ToListAsync())
+                .OrderByDescending(getOrder).ThenByDescending(getCreated).ToList();
+            for (int i = 0; i < all.Count; i++) setOrder(all[i], all.Count - i);
+            values = items.Select(getOrder).ToList();
+        }
+
+        var slots = values.OrderByDescending(v => v).ToList();
+        var byId = items.ToDictionary(x => x.Id);
+        for (int i = 0; i < ids.Count; i++)
+        {
+            var item = byId[ids[i]];
+            setOrder(item, slots[i]);
+            item.UpdatedAt = DateTime.UtcNow;
+        }
+        await db.SaveChangesAsync();
     }
 }
 

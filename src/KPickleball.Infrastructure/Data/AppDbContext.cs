@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Club> Clubs => Set<Club>();
     public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
     public DbSet<Video> Videos => Set<Video>();
+    public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
     public DbSet<Court> Courts => Set<Court>();
@@ -82,6 +83,15 @@ public class AppDbContext : DbContext
                 .HasForeignKey(v => v.UserId).OnDelete(DeleteBehavior.Restrict);
             e.Property(v => v.YouTubeVideoId).HasMaxLength(20);
             e.HasQueryFilter(v => !v.IsDeleted);
+        });
+
+        // Gallery Photo
+        modelBuilder.Entity<GalleryPhoto>(e =>
+        {
+            e.Property(p => p.Title).HasMaxLength(200);
+            e.Property(p => p.StoragePath).HasMaxLength(500);
+            e.HasIndex(p => p.SortOrder);
+            e.HasQueryFilter(p => !p.IsDeleted);
         });
 
         // Tournament

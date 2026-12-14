@@ -16,17 +16,18 @@ public static class Permissions
     public const string NoticeWrite    = "notice.write";     // 공지사항 작성
     public const string PostModerate   = "post.moderate";    // 타인 글/댓글 삭제, 상단 고정
     public const string LessonUpload   = "lesson.upload";    // 레슨 영상 등록
+    public const string GalleryManage  = "gallery.manage";   // 사진 업로드/삭제, 갤러리 순서 지정
 
     public static readonly string[] All =
     {
-        MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload
+        MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage
     };
 
     private static readonly Dictionary<ClubPosition, string[]> ByPosition = new()
     {
-        [ClubPosition.President]     = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload },
-        [ClubPosition.VicePresident] = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate },
-        [ClubPosition.Secretary]     = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate },
+        [ClubPosition.President]     = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage },
+        [ClubPosition.VicePresident] = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage },
+        [ClubPosition.Secretary]     = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage },
         [ClubPosition.Auditor]       = new[] { MembersView },
         [ClubPosition.HeadCoach]     = new[] { MembersView, NoticeWrite, LessonUpload },
         [ClubPosition.Coach]         = new[] { LessonUpload },

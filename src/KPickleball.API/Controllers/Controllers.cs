@@ -249,9 +249,10 @@ public class VideosController : ControllerBase
     public async Task<IActionResult> GetVideos(
         [FromQuery] KPickleball.Domain.Enums.VideoCategory? category,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null)   // custom(기본) | latest | oldest | views
     {
-        var (videos, total) = await _videoRepo.GetPagedAsync(category, page, pageSize);
+        var (videos, total) = await _videoRepo.GetPagedAsync(category, page, pageSize, sort);
         var items = videos.Select(v => new VideoListDto(
             v.Id, v.Title, v.YouTubeVideoId, v.ThumbnailUrl,
             v.Category, v.User?.Nickname ?? "", v.ViewCount, v.CreatedAt
@@ -284,12 +285,39 @@ public class VideosController : ControllerBase
             YouTubeVideoId = dto.YouTubeVideoId,
             ThumbnailUrl = thumbnail,
             Category = dto.Category,
-            UserId = userId
+            UserId = userId,
+            SortOrder = await _videoRepo.GetMaxSortOrderAsync() + 1   // 새 영상은 맨 앞
         };
 
         await _videoRepo.AddAsync(video);
         await _videoRepo.SaveChangesAsync();
         return CreatedAtAction(nameof(GetVideos), new { id = video.Id }, video.Id);
+    }
+
+    // 운영진: 화면 순서대로 id 목록을 받아 순서 저장
+    [Authorize(Policy = Permissions.GalleryManage)]
+    [HttpPut("order")]
+    public async Task<IActionResult> Reorder([FromBody] ReorderDto dto)
+    {
+        await _videoRepo.ReorderAsync(dto.Ids);
+        return Ok(new { message = "순서가 저장되었습니다." });
+    }
+
+    // 등록자 본인 또는 갤러리 관리 권한자
+    [Authorize]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteVideo(int id)
+    {
+        var video = await _videoRepo.GetByIdAsync(id);
+        if (video == null) return NotFound();
+
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (video.UserId != userId && !User.HasClaim(Permissions.ClaimType, Permissions.GalleryManage))
+            return StatusCode(403, new { message = "삭제 권한이 없습니다." });
+
+        video.IsDeleted = true;
+        await _videoRepo.SaveChangesAsync();
+        return NoContent();
     }
 }
 [ApiController]

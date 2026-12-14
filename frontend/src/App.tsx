@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { Toaster } from 'react-hot-toast'
 import { useAuthStore } from './store/authStore'
+import { isApprovedMember } from './lib/membership'
 
 import Layout from './components/common/Layout'
 import HomePage from './pages/HomePage'
@@ -31,6 +32,12 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />
 }
 
+// 로그인한 승인 회원만 접근 (게시판, 대회/일정, 클럽목록, 갤러리)
+function MemberRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, user } = useAuthStore()
+  return isApprovedMember(isAuthenticated, user) ? <>{children}</> : <Navigate to="/login" replace />
+}
+
 export default function App() {
   return (
     <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
@@ -46,18 +53,18 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route path="/board" element={<BoardPage />} />
-              <Route path="/board/:id" element={<PostDetailPage />} />
+              <Route path="/board" element={<MemberRoute><BoardPage /></MemberRoute>} />
+              <Route path="/board/:id" element={<MemberRoute><PostDetailPage /></MemberRoute>} />
               <Route path="/board/create" element={
                 <PrivateRoute><PostCreatePage /></PrivateRoute>
               } />
               <Route path="/board/edit/:id" element={
                 <PrivateRoute><PostEditPage /></PrivateRoute>
               } />
-              <Route path="/videos" element={<VideoPage />} />
-              <Route path="/clubs" element={<ClubPage />} />
-              <Route path="/clubs/:id" element={<ClubDetailPage />} />
-              <Route path="/tournaments" element={<TournamentPage />} />
+              <Route path="/videos" element={<MemberRoute><VideoPage /></MemberRoute>} />
+              <Route path="/clubs" element={<MemberRoute><ClubPage /></MemberRoute>} />
+              <Route path="/clubs/:id" element={<MemberRoute><ClubDetailPage /></MemberRoute>} />
+              <Route path="/tournaments" element={<MemberRoute><TournamentPage /></MemberRoute>} />
               <Route path="/courts" element={<CourtMapPage />} />
               <Route path="/profile" element={
                 <PrivateRoute><ProfilePage /></PrivateRoute>

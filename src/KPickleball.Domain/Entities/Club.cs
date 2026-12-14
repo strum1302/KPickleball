@@ -43,6 +43,7 @@ public class Video : BaseEntity
     public string ThumbnailUrl { get; set; } = string.Empty;
     public VideoCategory Category { get; set; }
     public int ViewCount { get; set; } = 0;
+    public int SortOrder { get; set; } = 0;   // 운영진 지정 순서 (큰 값이 앞)
 
     public int UserId { get; set; }
     public User User { get; set; } = null!;

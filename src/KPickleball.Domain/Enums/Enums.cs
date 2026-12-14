@@ -44,6 +44,15 @@ public enum VideoCategory
     Event = 4         // 행사
 }
 
+// 사진 갤러리 분류
+public enum PhotoCategory
+{
+    Event = 0,      // 행사
+    Meeting = 1,    // 정기모임
+    Match = 2,      // 경기/대회
+    Etc = 3         // 기타
+}
+
 public enum ClubMemberRole
 {
     Member = 0,

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { RegisterResult, MemberListItem, MemberDetail, MemberStats } from '../types'
+import type { RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -77,9 +77,10 @@ create: (data: { title: string; content: string; category: number }) =>
 // src/api/index.ts (또는 어디든 videosApi가 정의된 곳)
 
 export const videosApi = {
-  getList: (params?: { category?: string; page?: number; pageSize?: number }) =>
+  getList: (params?: { category?: string; page?: number; pageSize?: number; sort?: string }) =>
     api.get('/videos', { params }),
   getById: (id: number) => api.get(`/videos/${id}`),
+  reorder: (ids: number[]) => api.put('/videos/order', { ids }),
   create: (data: {
     title: string; 
     description?: string;  // optional
@@ -119,6 +120,18 @@ export const courtsApi = {
   getById: (id: number) => api.get(`/courts/${id}`),
   addReview: (courtId: number, data: { rating: number; comment?: string }) =>
     api.post(`/courts/${courtId}/reviews`, data),
+}
+
+// ── 사진 갤러리 API ───────────────────────────────────
+export const photosApi = {
+  getList: (params?: { category?: string; sort?: string; page?: number; pageSize?: number }) =>
+    api.get<PagedResult<GalleryPhoto>>('/photos', { params }).then(r => r.data),
+  upload: (form: FormData) =>
+    api.post('/photos', form, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  update: (id: number, data: { title?: string; category?: string; takenAt?: string }) =>
+    api.put(`/photos/${id}`, data),
+  delete: (id: number) => api.delete(`/photos/${id}`),
+  reorder: (ids: number[]) => api.put('/photos/order', { ids }),
 }
 
 // ── 회원 관리 API (운영진) ─────────────────────────────
