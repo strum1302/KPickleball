@@ -11,7 +11,7 @@ const fallbackExecutives = [
   { day: '수요일', name: '김준영', role: '회장' },
   { day: '목요일', name: '윤동회', role: '회장' },
   { day: '금요일', name: '김준영', role: '회장' },
-  { day: '토요일', name: '신미자', role: '반장' },
+  { day: '토요일', name: '신미영', role: '반장' },
 ]
 
 export default function AboutPage() {

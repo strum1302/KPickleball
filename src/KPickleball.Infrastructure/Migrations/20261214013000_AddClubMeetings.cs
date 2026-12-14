@@ -58,7 +58,7 @@ INSERT INTO ""ClubMeetings"" (""DayOfWeek"", ""Name"", ""LeaderName"", ""LeaderT
 (3, '수요일 모임', '김준영', '회장', TRUE, 0, NOW(), FALSE),
 (4, '목요일 모임', '윤동회', '회장', TRUE, 0, NOW(), FALSE),
 (5, '금요일 모임', '김준영', '회장', TRUE, 0, NOW(), FALSE),
-(6, '토요일 모임', '신미자', '반장', TRUE, 0, NOW(), FALSE);");
+(6, '토요일 모임', '신미영', '반장', TRUE, 0, NOW(), FALSE);");
         }
 
         /// <inheritdoc />
