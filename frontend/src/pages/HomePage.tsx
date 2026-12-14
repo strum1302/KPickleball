@@ -60,10 +60,10 @@ export default function HomePage() {
       .then(r => r.data),
   })
 
-  // 레슨 영상 DB에서 가져오기 - videosApi 사용
+  // 최근 영상 DB에서 가져오기 - 전체 분류, 최신순
   const { data: lessonVideosData } = useQuery({
-    queryKey: ['lessonVideos'],
-    queryFn: () => videosApi.getList({ page: 1, pageSize: 5 })
+    queryKey: ['recentVideos'],
+    queryFn: () => videosApi.getList({ page: 1, pageSize: 5, sort: 'latest' })
       .then(r => r.data),
   })
 
@@ -98,7 +98,7 @@ export default function HomePage() {
         { id: 5, title: '피클볼 장비 공동구매 안내', date: '2026-05-05', isNew: false },
       ]
 
-  // 레슨 영상 - DB 데이터 또는 샘플 데이터
+  // 최근 영상 - DB 데이터 또는 샘플 데이터
   const lessonVideos = lessonVideosData?.items?.length > 0
     ? lessonVideosData.items.map((v: any) => ({
         id: v.id,
@@ -184,7 +184,7 @@ export default function HomePage() {
       {/* 메인 콘텐츠 */}
       <div className="px-4 py-8 max-w-6xl mx-auto">
 
-        {/* 2컬럼 - 뉴스/레슨영상 */}
+        {/* 2컬럼 - 뉴스/최근 영상 */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 
           {/* 뉴스 및 공지 - DB 연동 */}
@@ -216,12 +216,12 @@ export default function HomePage() {
             </ul>
           </div>
 
-          {/* 레슨 영상 - videosApi 연동 */}
+          {/* 최근 영상 - videosApi 연동 */}
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
               <h3 className="font-bold text-gray-800 flex items-center gap-2">
                 <span className="w-1 h-5 bg-red-600 rounded-full inline-block"></span>
-                레슨 영상
+                최근 영상
               </h3>
               <Link to="/videos" className="text-xs text-gray-500 hover:text-red-600">더보기 +</Link>
             </div>
