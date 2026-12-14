@@ -26,26 +26,31 @@ const bannerSlides = [
     imageUrl: '/images/slide1.jpg',
     title: 'K-Pickleball',
     subtitle: '미국 한인 피클볼 커뮤니티',
+    link: '/about',          // 클럽소개
   },
   {
     imageUrl: '/images/slide2.jpg',
     title: '함께하는 피클볼',
     subtitle: '전국 동호인과 함께 즐기세요',
+    link: '/about',          // 클럽소개
   },
   {
     imageUrl: '/images/slide3.jpg',
     title: '2026 전국 대회',
     subtitle: '참가 신청 접수 중',
+    link: '/tournaments',    // 대회/일정 (회원 전용)
   },
   {
     imageUrl: '/images/slide4.jpg',
     title: '지역 클럽 모임',
     subtitle: '가까운 클럽을 찾아보세요',
+    link: '/clubs',          // 클럽목록 (회원 전용)
   },
   {
     imageUrl: '/images/slide5.jpg',
     title: '레슨 & 코칭',
     subtitle: '실력 향상을 위한 프로그램',
+    link: '/videos',         // 갤러리 (회원 전용)
   },
 ]
 
@@ -149,7 +154,7 @@ export default function HomePage() {
                 <p className="text-lg md:text-2xl opacity-90 drop-shadow mb-6">
                   {slide.subtitle}
                 </p>
-                <Link to="/board"
+                <Link to={slide.link}
                   className="inline-block bg-white text-green-700 px-6 py-2.5 rounded-full font-medium hover:bg-green-50 transition-colors shadow-lg">
                   자세히 보기
                 </Link>
