@@ -59,7 +59,15 @@ const PHOTO_SORTS = [
   { value: 'oldest', label: '오래된순' },
 ]
 
-const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback
+/** 서버 메시지가 있으면 그대로, 없으면 상황별 안내 + 응답 코드 */
+const errMsg = (e: any, fallback: string) => {
+  const status: number | undefined = e?.response?.status
+  const msg = e?.response?.data?.message
+  if (msg) return msg
+  if (status === 403) return '권한이 없습니다. 로그아웃 후 다시 로그인해 주세요. (403)'
+  if (status === 401) return '로그인이 필요합니다. (401)'
+  return status ? `${fallback} (${status})` : `${fallback} (네트워크 오류)`
+}
 
 /** 배열에서 i번째를 dir(-1 위, +1 아래)로 한 칸 이동 */
 function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
@@ -90,43 +98,32 @@ function OrderControls({ index, total, onMove }: {
   )
 }
 
-function VideoCard({ video, editing, index, total, onMove }: {
-  video: VideoList; editing?: boolean; index?: number; total?: number; onMove?: (dir: -1 | 1) => void
+function VideoCard({ video, editing, index, total, onMove, onOpen }: {
+  video: VideoList; editing?: boolean; index?: number; total?: number
+  onMove?: (dir: -1 | 1) => void; onOpen?: () => void
 }) {
-  const [playing, setPlaying] = useState(false)
-
   return (
     <div className={`relative bg-white rounded-xl border overflow-hidden hover:shadow-md transition-shadow ${
       editing ? 'border-green-400 ring-1 ring-green-200' : 'border-gray-200'}`}>
       {editing && onMove && index != null && total != null && (
         <OrderControls index={index} total={total} onMove={onMove} />
       )}
-      <div className="relative aspect-video bg-black">
-        {playing && !editing ? (
-          <iframe
-            className="w-full h-full"
-            src={`https://www.youtube.com/embed/${video.youTubeVideoId}?autoplay=1`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        ) : (
-          <div className="relative cursor-pointer group" onClick={() => !editing && setPlaying(true)}>
-            <img
-              src={video.thumbnailUrl || `https://img.youtube.com/vi/${video.youTubeVideoId}/hqdefault.jpg`}
-              alt={video.title}
-              className="w-full h-full object-cover"
-            />
-            {!editing && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-                <div className="w-14 h-14 bg-red-600 rounded-full flex items-center justify-center">
-                  <Play size={24} className="text-white ml-1" fill="white" />
-                </div>
-              </div>
-            )}
+      <div className={`relative aspect-video bg-black ${editing ? '' : 'cursor-pointer group'}`}
+        onClick={() => !editing && onOpen?.()}>
+        <img
+          src={video.thumbnailUrl || `https://img.youtube.com/vi/${video.youTubeVideoId}/hqdefault.jpg`}
+          alt={video.title}
+          className="w-full h-full object-cover"
+        />
+        {!editing && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
+            <div className="w-14 h-14 bg-red-600 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Play size={24} className="text-white ml-1" fill="white" />
+            </div>
           </div>
         )}
       </div>
-      <div className="p-4">
+      <div className={`p-4 ${editing ? '' : 'cursor-pointer'}`} onClick={() => !editing && onOpen?.()}>
         <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
           {videoCategoryLabel(video.category)}
         </span>
@@ -137,6 +134,99 @@ function VideoCard({ video, editing, index, total, onMove }: {
             <span className="flex items-center gap-1"><Eye size={12} />{video.viewCount}</span>
             <span>{formatDistanceToNow(new Date(video.createdAt), { addSuffix: true })}</span>
           </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── 영상 팝업 플레이어 ─────────────────────────────────
+function VideoPlayerModal({ videos, initialIndex, onClose }: {
+  videos: VideoList[]; initialIndex: number; onClose: () => void
+}) {
+  const [idx, setIdx] = useState(initialIndex)
+  const video = videos[idx]
+  const queryClient = useQueryClient()
+
+  // 상세 조회 (설명 + 조회수 +1)
+  const { data: detail } = useQuery({
+    queryKey: ['video', video?.id],
+    queryFn: () => videosApi.getById(video.id).then(r => r.data as { description: string; viewCount: number }),
+    enabled: !!video,
+    staleTime: Infinity,
+  })
+
+  const prev = () => setIdx(i => (i === 0 ? videos.length - 1 : i - 1))
+  const next = () => setIdx(i => (i === videos.length - 1 ? 0 : i + 1))
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft') prev()
+      if (e.key === 'ArrowRight') next()
+    }
+    window.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      queryClient.invalidateQueries({ queryKey: ['videos'] })   // 닫으면 목록 조회수 갱신
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!video) return null
+
+  return (
+    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2 sm:p-6" onClick={onClose}>
+      <button onClick={onClose} aria-label="닫기"
+        className="absolute top-3 right-3 text-white/80 hover:text-white z-10"><X size={32} /></button>
+
+      {videos.length > 1 && (
+        <>
+          <button onClick={e => { e.stopPropagation(); prev() }} aria-label="이전 영상"
+            className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white z-10 hidden sm:block">
+            <ChevronLeft size={44} />
+          </button>
+          <button onClick={e => { e.stopPropagation(); next() }} aria-label="다음 영상"
+            className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white z-10 hidden sm:block">
+            <ChevronRight size={44} />
+          </button>
+        </>
+      )}
+
+      <div className="w-full max-w-5xl max-h-full overflow-y-auto bg-gray-900 rounded-xl shadow-2xl"
+        onClick={e => e.stopPropagation()}>
+        <div className="aspect-video bg-black">
+          <iframe key={video.id}
+            className="w-full h-full rounded-t-xl"
+            src={`https://www.youtube.com/embed/${video.youTubeVideoId}?autoplay=1&rel=0`}
+            title={video.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen />
+        </div>
+        <div className="p-4 sm:p-5 text-gray-100">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs text-blue-200 bg-blue-900/60 px-2 py-0.5 rounded-full">
+              {videoCategoryLabel(video.category)}
+            </span>
+            <span className="text-xs text-gray-400">{idx + 1} / {videos.length}</span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold mb-1">{video.title}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 text-sm text-gray-400 mb-3">
+            <span>{video.authorNickname}</span>
+            <span className="flex items-center gap-1"><Eye size={14} />{detail?.viewCount ?? video.viewCount}</span>
+            <span>{new Date(video.createdAt).toLocaleDateString('ko-KR')}</span>
+          </div>
+          {detail?.description && (
+            <p className="text-sm text-gray-300 whitespace-pre-wrap border-t border-gray-700 pt-3">{detail.description}</p>
+          )}
+          {videos.length > 1 && (
+            <div className="flex sm:hidden justify-between mt-4">
+              <button onClick={prev} className="flex items-center gap-1 text-sm text-gray-300"><ChevronLeft size={18} />이전</button>
+              <button onClick={next} className="flex items-center gap-1 text-sm text-gray-300">다음<ChevronRight size={18} /></button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -457,6 +547,7 @@ export default function VideoPage() {
   const [videoSort, setVideoSort] = useState('custom')
   const [videoPage, setVideoPage] = useState(1)
   const [videoOrder, setVideoOrder] = useState<VideoList[] | null>(null)   // 편집 중일 때만 값 있음
+  const [playingIndex, setPlayingIndex] = useState<number | null>(null)    // 팝업 플레이어
 
   // 사진
   const [photoCategory, setPhotoCategory] = useState<PhotoCategory | ''>('')
@@ -615,7 +706,8 @@ export default function VideoPage() {
                 {videos.map((video, i) => (
                   <VideoCard key={video.id} video={video}
                     editing={!!videoOrder} index={i} total={videos.length}
-                    onMove={dir => setVideoOrder(prev => prev ? move(prev, i, dir) : prev)} />
+                    onMove={dir => setVideoOrder(prev => prev ? move(prev, i, dir) : prev)}
+                    onOpen={() => setPlayingIndex(i)} />
                 ))}
               </div>
               {!videoOrder && (
@@ -693,6 +785,9 @@ export default function VideoPage() {
         </>
       )}
 
+      {playingIndex !== null && (
+        <VideoPlayerModal videos={videos} initialIndex={playingIndex} onClose={() => setPlayingIndex(null)} />
+      )}
       {showVideoModal && (
         <AddVideoModal onClose={() => setShowVideoModal(false)} onSuccess={() => refetch()} />
       )}

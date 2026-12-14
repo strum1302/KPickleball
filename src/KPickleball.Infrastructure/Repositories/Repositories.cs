@@ -177,6 +177,9 @@ public class VideoRepository : Repository<Video>, IVideoRepository
         return (videos, total);
     }
 
+    public async Task<Video?> GetWithUserAsync(int id)
+        => await _db.Videos.Include(v => v.User).FirstOrDefaultAsync(v => v.Id == id);
+
     public async Task<int> GetMaxSortOrderAsync()
         => await _db.Videos.IgnoreQueryFilters().MaxAsync(v => (int?)v.SortOrder) ?? 0;
 

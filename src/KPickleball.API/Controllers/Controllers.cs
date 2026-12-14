@@ -294,6 +294,21 @@ public class VideosController : ControllerBase
         return CreatedAtAction(nameof(GetVideos), new { id = video.Id }, video.Id);
     }
 
+    // 영상 상세 (팝업 플레이어에서 열 때 호출 → 조회수 +1)
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetVideo(int id)
+    {
+        var v = await _videoRepo.GetWithUserAsync(id);
+        if (v == null) return NotFound(new { message = "영상을 찾을 수 없습니다." });
+
+        v.ViewCount++;
+        await _videoRepo.SaveChangesAsync();
+
+        return Ok(new VideoDetailDto(
+            v.Id, v.Title, v.Description, v.YouTubeVideoId, v.ThumbnailUrl,
+            v.Category, v.User?.Nickname ?? "", v.ViewCount, v.CreatedAt));
+    }
+
     // 운영진: 화면 순서대로 id 목록을 받아 순서 저장
     [Authorize(Policy = Permissions.GalleryManage)]
     [HttpPut("order")]

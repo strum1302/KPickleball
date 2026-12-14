@@ -37,6 +37,9 @@ public interface IVideoRepository : IRepository<Domain.Entities.Video>
 
     Task<int> GetMaxSortOrderAsync();
 
+    /// <summary>작성자 포함 상세 조회</summary>
+    Task<Domain.Entities.Video?> GetWithUserAsync(int id);
+
     /// <summary>화면에 보이는 순서대로 받은 id 목록에 맞춰 SortOrder 재배치</summary>
     Task ReorderAsync(IReadOnlyList<int> orderedIds);
 }
