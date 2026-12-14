@@ -10,6 +10,7 @@ export const PERM = {
   LessonUpload: 'lesson.upload',
   GalleryManage: 'gallery.manage',
   ClubsManage: 'clubs.manage',
+  TournamentsManage: 'tournaments.manage',
 } as const
 export type Permission = typeof PERM[keyof typeof PERM]
 
@@ -22,6 +23,36 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'lesson.upload': '레슨 영상 등록',
   'gallery.manage': '갤러리 관리',
   'clubs.manage': '모임 관리',
+  'tournaments.manage': '대회 관리',
+}
+
+// ── 대회 ──
+export const TOURNAMENT_KIND_LABEL: Record<string, string> = { Internal: '내부 대회', External: '외부 대회' }
+
+export const TOURNAMENT_STATUS: Record<string, { label: string; color: string }> = {
+  Upcoming:           { label: '예정',      color: 'bg-gray-100 text-gray-700' },
+  RegistrationOpen:   { label: '신청 중',   color: 'bg-green-100 text-green-700' },
+  RegistrationClosed: { label: '신청 마감', color: 'bg-yellow-100 text-yellow-800' },
+  InProgress:         { label: '진행 중',   color: 'bg-blue-100 text-blue-700' },
+  Completed:          { label: '종료',      color: 'bg-slate-200 text-slate-700' },
+  Cancelled:          { label: '취소',      color: 'bg-red-100 text-red-700' },
+}
+
+export const PLACEMENT_LABEL: Record<number, string> = { 1: '🥇 1위', 2: '🥈 2위', 3: '🥉 3위' }
+
+/** "2026-06-21T00:00:00Z" → "2026-06-21 (일)" (날짜만 저장하므로 UTC 기준으로 표시) */
+export function formatDate(d?: string): string {
+  if (!d) return ''
+  const dt = new Date(d)
+  const ymd = dt.toISOString().slice(0, 10)
+  const dow = ['일', '월', '화', '수', '목', '금', '토'][dt.getUTCDay()]
+  return `${ymd} (${dow})`
+}
+
+export function formatDateRange(start?: string, end?: string): string {
+  if (!start) return ''
+  if (!end || end.slice(0, 10) === start.slice(0, 10)) return formatDate(start)
+  return `${formatDate(start)} ~ ${formatDate(end)}`
 }
 
 // ── 요일 ──

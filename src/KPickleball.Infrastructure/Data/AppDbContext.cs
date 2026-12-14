@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<ClubMeeting> ClubMeetings => Set<ClubMeeting>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
+    public DbSet<TournamentDivision> TournamentDivisions => Set<TournamentDivision>();
     public DbSet<Court> Courts => Set<Court>();
     public DbSet<CourtReview> CourtReviews => Set<CourtReview>();
 
@@ -116,7 +117,32 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Tournament>(e =>
         {
             e.Property(t => t.EntryFee).HasColumnType("decimal(10,2)");
+            e.Property(t => t.HostName).HasMaxLength(200);
+            e.Property(t => t.ExternalUrl).HasMaxLength(500);
             e.HasQueryFilter(t => !t.IsDeleted);
+        });
+
+        // Tournament Division (종목/부문)
+        modelBuilder.Entity<TournamentDivision>(e =>
+        {
+            e.Property(d => d.Name).HasMaxLength(100);
+            e.HasOne(d => d.Tournament).WithMany(t => t.Divisions)
+                .HasForeignKey(d => d.TournamentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(d => !d.IsDeleted);
+        });
+
+        // Tournament Entry (참가 신청) - 신청자/파트너 두 개의 회원 연결
+        modelBuilder.Entity<TournamentEntry>(e =>
+        {
+            e.HasOne(x => x.User).WithMany(u => u.TournamentEntries)
+                .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.PartnerUser).WithMany()
+                .HasForeignKey(x => x.PartnerUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Division).WithMany()
+                .HasForeignKey(x => x.DivisionId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.PartnerName).HasMaxLength(50);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasQueryFilter(x => !x.IsDeleted);
         });
 
         // CourtReview - unique (one review per user per court)

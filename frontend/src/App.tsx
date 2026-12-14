@@ -18,6 +18,7 @@ import VideoPage from './pages/VideoPage'
 import ClubPage from './pages/ClubPage'
 import ClubDetailPage from './pages/ClubDetailPage'
 import TournamentPage from './pages/TournamentPage'
+import TournamentDetailPage from './pages/TournamentDetailPage'
 import CourtMapPage from './pages/CourtMapPage'
 import ProfilePage from './pages/ProfilePage'
 import AboutPage from './pages/AboutPage'
@@ -69,6 +70,7 @@ export default function App() {
               <Route path="/clubs" element={<MemberRoute><ClubPage /></MemberRoute>} />
               <Route path="/clubs/:id" element={<MemberRoute><ClubDetailPage /></MemberRoute>} />
               <Route path="/tournaments" element={<MemberRoute><TournamentPage /></MemberRoute>} />
+              <Route path="/tournaments/:id" element={<MemberRoute><TournamentDetailPage /></MemberRoute>} />
               <Route path="/courts" element={<CourtMapPage />} />
               <Route path="/profile" element={
                 <PrivateRoute><ProfilePage /></PrivateRoute>

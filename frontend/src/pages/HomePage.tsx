@@ -1,15 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { postsApi, videosApi } from '../api'
+import { postsApi, videosApi, tournamentsApi } from '../api'
+import { PLACEMENT_LABEL } from '../lib/membership'
 
 // 샘플 클럽소식 (나중에 DB 연동)
 
-const tournamentResults = [
-  { id: 1, title: '2026 제1차 협회장배 남자 단식 결과', date: '2026-05-15' },
-  { id: 2, title: '2026 제1차 협회장배 여자 단식 결과', date: '2026-05-15' },
-  { id: 3, title: '2026 봄철 오픈 토너먼트 결과', date: '2026-04-20' },
-]
 
 const galleryImages = [
   { id: 1, title: '2026 협회장배 단체전', emoji: '🏆' },
@@ -55,6 +51,11 @@ const bannerSlides = [
 ]
 
 export default function HomePage() {
+  // 지난 대회 결과 (입상 기록이 있는 최근 대회) - 로그인 없이 조회
+  const { data: recentResults = [] } = useQuery({
+    queryKey: ['recentResults'],
+    queryFn: () => tournamentsApi.recentResults(3),
+  })
   const [currentSlide, setCurrentSlide] = useState(0)
   const [imgErrors, setImgErrors] = useState<boolean[]>([false, false, false])
 
@@ -259,20 +260,31 @@ export default function HomePage() {
             </h3>
             <Link to="/tournaments" className="text-xs text-gray-500 hover:text-yellow-600">더보기 +</Link>
           </div>
-          <ul className="divide-y divide-gray-100">
-            {tournamentResults.map(t => (
-              <li key={t.id}>
-                <Link to="/tournaments"
-                  className="flex items-center justify-between px-4 py-2.5 hover:bg-yellow-50 transition-colors group">
-                  <div className="flex items-center gap-2">
-                    <span className="text-yellow-500">🏆</span>
-                    <span className="text-sm text-gray-700 group-hover:text-yellow-700">{t.title}</span>
-                  </div>
-                  <span className="text-xs text-gray-400">{t.date.slice(5)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {recentResults.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-gray-400 text-center">아직 등록된 대회 결과가 없습니다.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {recentResults.map(r => (
+                <li key={r.tournamentId}>
+                  <Link to={`/tournaments/${r.tournamentId}`}
+                    className="block px-4 py-2.5 hover:bg-yellow-50 transition-colors group">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-yellow-500">🏆</span>
+                        <span className="text-sm font-medium text-gray-700 group-hover:text-yellow-700">{r.tournamentName}</span>
+                      </div>
+                      <span className="text-xs text-gray-400">{r.date.slice(0, 10)}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-1 pl-6 text-xs text-gray-600">
+                      {r.items.filter(i => i.placement === 1).map((i, k) => (
+                        <span key={k}>{i.divisionName && <span className="text-gray-400">{i.divisionName} </span>}{PLACEMENT_LABEL[1]} {i.team}</span>
+                      ))}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* 갤러리 - 임시 숨김 처리 (추후 활성화 예정) */}

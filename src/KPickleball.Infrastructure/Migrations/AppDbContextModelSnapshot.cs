@@ -516,11 +516,22 @@ namespace KPickleball.Infrastructure.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<decimal>("EntryFee")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<string>("HostName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
 
                     b.Property<int>("MaxParticipants")
                         .HasColumnType("integer");
@@ -559,7 +570,7 @@ namespace KPickleball.Infrastructure.Migrations
                     b.ToTable("Tournaments");
                 });
 
-            modelBuilder.Entity("KPickleball.Domain.Entities.TournamentEntry", b =>
+            modelBuilder.Entity("KPickleball.Domain.Entities.TournamentDivision", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -573,8 +584,69 @@ namespace KPickleball.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsDoubles")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxTeams")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TournamentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TournamentId");
+
+                    b.ToTable("TournamentDivisions");
+                });
+
+            modelBuilder.Entity("KPickleball.Domain.Entities.TournamentEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DivisionId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsPaid")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PartnerName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("PartnerUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Placement")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RegisteredById")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -592,6 +664,10 @@ namespace KPickleball.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DivisionId");
+
+                    b.HasIndex("PartnerUserId");
 
                     b.HasIndex("TournamentId");
 
@@ -890,8 +966,29 @@ namespace KPickleball.Infrastructure.Migrations
                     b.Navigation("Organizer");
                 });
 
+            modelBuilder.Entity("KPickleball.Domain.Entities.TournamentDivision", b =>
+                {
+                    b.HasOne("KPickleball.Domain.Entities.Tournament", "Tournament")
+                        .WithMany("Divisions")
+                        .HasForeignKey("TournamentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tournament");
+                });
+
             modelBuilder.Entity("KPickleball.Domain.Entities.TournamentEntry", b =>
                 {
+                    b.HasOne("KPickleball.Domain.Entities.TournamentDivision", "Division")
+                        .WithMany()
+                        .HasForeignKey("DivisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KPickleball.Domain.Entities.User", "PartnerUser")
+                        .WithMany()
+                        .HasForeignKey("PartnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("KPickleball.Domain.Entities.Tournament", "Tournament")
                         .WithMany("Entries")
                         .HasForeignKey("TournamentId")
@@ -903,6 +1000,10 @@ namespace KPickleball.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Division");
+
+                    b.Navigation("PartnerUser");
 
                     b.Navigation("Tournament");
 
@@ -948,6 +1049,8 @@ namespace KPickleball.Infrastructure.Migrations
 
             modelBuilder.Entity("KPickleball.Domain.Entities.Tournament", b =>
                 {
+                    b.Navigation("Divisions");
+
                     b.Navigation("Entries");
                 });
 

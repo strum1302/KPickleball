@@ -82,6 +82,12 @@ public enum TournamentStatus
     Cancelled = 5
 }
 
+public enum TournamentKind
+{
+    Internal = 0,   // 내부 대회 (클럽 자체)
+    External = 1    // 외부 대회 (다른 단체 주최, 우리 회원 참가)
+}
+
 public enum EntryStatus
 {
     Pending = 0,

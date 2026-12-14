@@ -156,17 +156,86 @@ export interface ClubList {
 }
 
 // ── Tournament ─────────────────────────────────────
-export interface TournamentList {
+export type TournamentKind = 'Internal' | 'External'
+export type TournamentStatus =
+  'Upcoming' | 'RegistrationOpen' | 'RegistrationClosed' | 'InProgress' | 'Completed' | 'Cancelled'
+
+export interface TournamentListItem {
   id: number
   name: string
-  state: string
-  city: string
+  kind: TournamentKind
+  status: TournamentStatus
   startDate: string
-  registrationDeadline: string
+  endDate: string
+  registrationDeadline?: string
+  venue?: string
+  city?: string
+  state?: string
+  hostName?: string
+  externalUrl?: string
+  divisionCount: number
+  entryCount: number
+}
+
+export interface TournamentEntry {
+  id: number
+  divisionId?: number
+  userId: number
+  userNickname: string
+  partnerUserId?: number
+  partnerNickname?: string
+  partnerName?: string
+  note?: string
+  status: 'Pending' | 'Confirmed' | 'Cancelled' | 'Waitlisted'
+  placement?: number
+  createdAt: string
+}
+
+export interface TournamentDivision {
+  id: number            // 0 = 종목 없는 참가자 묶음("기타")
+  name: string
+  isDoubles: boolean
+  maxTeams: number
+  sortOrder: number
+  entries: TournamentEntry[]
+}
+
+export interface TournamentDetail extends Omit<TournamentListItem, 'divisionCount' | 'entryCount'> {
+  description?: string
   entryFee: number
-  maxParticipants: number
-  currentEntries: number
-  status: string
+  organizerNickname: string
+  isRegistrationOpen: boolean
+  divisions: TournamentDivision[]
+}
+
+export interface SaveTournament {
+  name: string
+  kind: TournamentKind
+  status: TournamentStatus
+  startDate: string
+  endDate?: string
+  registrationDeadline?: string
+  venue?: string
+  city?: string
+  state?: string
+  description?: string
+  entryFee: number
+  hostName?: string
+  externalUrl?: string
+}
+
+export interface RecentResult {
+  tournamentId: number
+  tournamentName: string
+  kind: TournamentKind
+  date: string
+  items: { divisionName: string; placement: number; team: string }[]
+}
+
+export interface MemberLookup {
+  id: number
+  nickname: string
+  city?: string
 }
 
 // ── Common ─────────────────────────────────────────

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { Profile, RegisterResult, CreateMemberResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
+import type { TournamentListItem, TournamentDetail, SaveTournament, RecentResult, MemberLookup, Profile, RegisterResult, CreateMemberResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -120,11 +120,34 @@ export const clubsApi = {
 
 // ── Tournaments API ───────────────────────────────
 export const tournamentsApi = {
-  getList: (params?: { state?: string; page?: number; pageSize?: number }) =>
-    api.get('/tournaments', { params }),
-  getById: (id: number) => api.get(`/tournaments/${id}`),
-  create: (data: object) => api.post('/tournaments', data),
-  register: (id: number) => api.post(`/tournaments/${id}/register`),
+  // 조회
+  getList: (params?: { kind?: string; when?: 'upcoming' | 'past' | 'all' }) =>
+    api.get<TournamentListItem[]>('/tournaments', { params }).then(r => r.data),
+  getById: (id: number) => api.get<TournamentDetail>(`/tournaments/${id}`).then(r => r.data),
+  recentResults: (take = 5) =>
+    api.get<RecentResult[]>('/tournaments/results/recent', { params: { take } }).then(r => r.data),
+  lookupMembers: (q: string) =>
+    api.get<MemberLookup[]>('/tournaments/members', { params: { q } }).then(r => r.data),
+
+  // 대회 (운영진)
+  create: (data: SaveTournament) => api.post<{ id: number; message: string }>('/tournaments', data).then(r => r.data),
+  update: (id: number, data: SaveTournament) => api.put(`/tournaments/${id}`, data),
+  delete: (id: number) => api.delete(`/tournaments/${id}`),
+
+  // 종목 (운영진)
+  addDivision: (id: number, data: { name: string; isDoubles: boolean; maxTeams: number; sortOrder: number }) =>
+    api.post(`/tournaments/${id}/divisions`, data),
+  updateDivision: (divisionId: number, data: { name: string; isDoubles: boolean; maxTeams: number; sortOrder: number }) =>
+    api.put(`/tournaments/divisions/${divisionId}`, data),
+  deleteDivision: (divisionId: number) => api.delete(`/tournaments/divisions/${divisionId}`),
+
+  // 참가 신청
+  apply: (id: number, data: { divisionId: number; userId?: number; partnerUserId?: number; partnerName?: string; note?: string }) =>
+    api.post<{ id: number; message: string }>(`/tournaments/${id}/entries`, data).then(r => r.data),
+  cancelEntry: (entryId: number) => api.delete(`/tournaments/entries/${entryId}`),
+  updateEntry: (entryId: number, data: { partnerUserId?: number; partnerName?: string; clearPartner?: boolean; note?: string; placement?: number }) =>
+    api.put(`/tournaments/entries/${entryId}`, { clearPartner: false, ...data }),
+  pair: (entryIdA: number, entryIdB: number) => api.post('/tournaments/entries/pair', { entryIdA, entryIdB }),
 }
 
 // ── Courts API ────────────────────────────────────

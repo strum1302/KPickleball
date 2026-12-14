@@ -64,17 +64,45 @@ public class Tournament : BaseEntity
     public int MaxParticipants { get; set; }
     public TournamentStatus Status { get; set; } = TournamentStatus.Upcoming;
 
-    public int OrganizerId { get; set; }
+    public TournamentKind Kind { get; set; } = TournamentKind.Internal;   // 내부/외부 대회
+    public string? HostName { get; set; }      // 주최 (외부 대회: 예) USA Pickleball)
+    public string? ExternalUrl { get; set; }   // 외부 대회 안내/신청 링크
+
+    public int OrganizerId { get; set; }       // 등록한 운영진
     public User Organizer { get; set; } = null!;
 
     public ICollection<TournamentEntry> Entries { get; set; } = new List<TournamentEntry>();
+    public ICollection<TournamentDivision> Divisions { get; set; } = new List<TournamentDivision>();
 }
 
+/// <summary>대회 종목/부문 (예: 남자복식 3.5, 혼합복식)</summary>
+public class TournamentDivision : BaseEntity
+{
+    public string Name { get; set; } = string.Empty;
+    public bool IsDoubles { get; set; } = true;
+    public int MaxTeams { get; set; }          // 0 = 제한 없음
+    public int SortOrder { get; set; }
+
+    public int TournamentId { get; set; }
+    public Tournament Tournament { get; set; } = null!;
+}
+
+/// <summary>참가 신청 1건 = 1팀 (단식은 1명, 복식은 신청자 + 파트너)</summary>
 public class TournamentEntry : BaseEntity
 {
     public EntryStatus Status { get; set; } = EntryStatus.Pending;
     public string? StripePaymentId { get; set; }
     public bool IsPaid { get; set; } = false;
+
+    public int? DivisionId { get; set; }
+    public TournamentDivision? Division { get; set; }
+
+    public int? PartnerUserId { get; set; }    // 파트너가 회원인 경우
+    public User? PartnerUser { get; set; }
+    public string? PartnerName { get; set; }   // 파트너가 비회원이면 이름만
+    public string? Note { get; set; }
+    public int? Placement { get; set; }        // 입상 순위 1/2/3 (결과)
+    public int? RegisteredById { get; set; }   // 운영진이 대신 등록한 경우
 
     public int TournamentId { get; set; }
     public Tournament Tournament { get; set; } = null!;

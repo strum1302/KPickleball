@@ -55,15 +55,15 @@ export default function Layout() {
           <img src="/logo.svg" alt="K-Pickleball" className="w-12 h-14" />
           <div>
             <h1 className="text-xl font-bold text-gray-800">K-Pickleball</h1>
-            <p className="text-xs text-gray-500">Korean Pickleball Association of America</p>
+            <p className="hidden xl:block text-xs text-gray-500">Korean Pickleball Association of America</p>
           </div>
         </Link>
 
           {/* 데스크탑 네비게이션 */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
             {navLinks.map(link => (
               <Link key={link.to} to={link.to}
-                className={`px-3 py-2 text-sm font-medium transition-colors rounded ${
+                className={`px-2 xl:px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors rounded ${
                   isActive(link.to)
                     ? 'text-green-600 border-b-2 border-green-600'
                     : 'text-gray-700 hover:text-green-600 hover:bg-green-50'
@@ -74,9 +74,9 @@ export default function Layout() {
           </nav>
 
           {/* 로그인/회원가입 */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2 whitespace-nowrap">
             {isAuthenticated ? (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 xl:gap-3">
               {canManage && (
                 <Link to="/admin"
                   className="text-sm text-purple-600 font-medium px-3 py-1.5 bg-purple-50 rounded hover:bg-purple-100">
@@ -108,14 +108,14 @@ export default function Layout() {
           </div>
 
           {/* 모바일 메뉴 버튼 */}
-          <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button className="lg:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
 
         {/* 모바일 메뉴 */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-100 bg-white">
+          <div className="lg:hidden border-t border-gray-100 bg-white">
             <div className="px-4 py-3 space-y-1">
               {navLinks.map(link => (
                 <Link key={link.to} to={link.to}
