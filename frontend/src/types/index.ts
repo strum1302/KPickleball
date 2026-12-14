@@ -143,6 +143,25 @@ export interface TournamentList {
 }
 
 // ── Common ─────────────────────────────────────────
+// ── 요일별 모임 (클럽목록) ──────────────────────────────
+export interface ClubMeeting {
+  id: number
+  dayOfWeek: number        // 1=월 ... 6=토, 7=일
+  name: string
+  leaderName: string
+  leaderTitle: string
+  location?: string
+  address?: string
+  startTime?: string       // "08:00"
+  endTime?: string
+  contact?: string
+  note?: string
+  isActive: boolean
+  sortOrder: number
+}
+
+export type SaveClubMeeting = Omit<ClubMeeting, 'id'>
+
 // ── 사진 갤러리 ────────────────────────────────────
 export type PhotoCategory = 'Event' | 'Meeting' | 'Match' | 'Etc'
 

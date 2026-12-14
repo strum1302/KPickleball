@@ -9,6 +9,7 @@ export const PERM = {
   PostModerate: 'post.moderate',
   LessonUpload: 'lesson.upload',
   GalleryManage: 'gallery.manage',
+  ClubsManage: 'clubs.manage',
 } as const
 export type Permission = typeof PERM[keyof typeof PERM]
 
@@ -20,6 +21,28 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'post.moderate': '게시글 관리',
   'lesson.upload': '레슨 영상 등록',
   'gallery.manage': '갤러리 관리',
+  'clubs.manage': '모임 관리',
+}
+
+// ── 요일 ──
+export const DAY_NAMES: Record<number, string> = {
+  1: '월요일', 2: '화요일', 3: '수요일', 4: '목요일', 5: '금요일', 6: '토요일', 7: '일요일',
+}
+
+/** "08:00" → "오전 8:00" */
+export function formatTime(t?: string): string {
+  if (!t) return ''
+  const [h, m] = t.split(':').map(Number)
+  if (Number.isNaN(h)) return t
+  const ampm = h < 12 ? '오전' : '오후'
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return `${ampm} ${h12}:${String(m ?? 0).padStart(2, '0')}`
+}
+
+export function formatTimeRange(start?: string, end?: string): string {
+  if (!start && !end) return ''
+  if (start && end) return `${formatTime(start)} ~ ${formatTime(end)}`
+  return formatTime(start || end)
 }
 
 // ── 역할/직책/상태 라벨 ──

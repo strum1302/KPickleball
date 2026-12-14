@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { meetingsApi } from '../api'
+import { useAuthStore } from '../store/authStore'
+import { DAY_NAMES, formatTimeRange, isApprovedMember } from '../lib/membership'
 
-// 임원진 - 요일별 모임 담당
-const executives = [
+// 임원진 기본값 (DB를 불러오지 못했을 때만 사용) - 실제 데이터는 클럽목록(요일별 모임)에서 관리
+const fallbackExecutives = [
   { day: '월요일', name: '변문수', role: '회장' },
   { day: '화요일', name: '이미자', role: '반장' },
   { day: '수요일', name: '김준영', role: '회장' },
@@ -10,16 +14,19 @@ const executives = [
   { day: '토요일', name: '신미자', role: '반장' },
 ]
 
-const clubs = [
-  { name: '시카고 K-피클볼 클럽', region: 'Illinois', members: 45, founded: '2022' },
-  { name: 'LA 코리안 피클볼', region: 'California', members: 62, founded: '2021' },
-  { name: '뉴욕 한인 피클볼', region: 'New York', members: 38, founded: '2023' },
-  { name: '달라스 피클볼 클럽', region: 'Texas', members: 29, founded: '2023' },
-  { name: '시애틀 코리안 피클볼', region: 'Washington', members: 22, founded: '2024' },
-  { name: '애틀랜타 피클볼 클럽', region: 'Georgia', members: 18, founded: '2024' },
-]
-
 export default function AboutPage() {
+  const { isAuthenticated, user } = useAuthStore()
+  const isMember = isApprovedMember(isAuthenticated, user)
+
+  const { data: meetings } = useQuery({
+    queryKey: ['meetings', false],
+    queryFn: () => meetingsApi.getList(false),
+  })
+
+  const executives = meetings?.length
+    ? meetings.map(m => ({ day: DAY_NAMES[m.dayOfWeek], name: m.leaderName, role: m.leaderTitle }))
+    : fallbackExecutives
+
   return (
     <div className="min-h-screen bg-gray-50">
 
@@ -91,34 +98,45 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* 가입 클럽 현황 */}
+        {/* 요일별 모임 안내 */}
         <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <span className="w-1 h-6 bg-purple-500 rounded-full inline-block"></span>
-            가입 클럽 현황
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-green-600 text-white">
-                  <th className="px-4 py-2 text-left">클럽명</th>
-                  <th className="px-4 py-2 text-left">지역</th>
-                  <th className="px-4 py-2 text-center">회원수</th>
-                  <th className="px-4 py-2 text-center">창단년도</th>
-                </tr>
-              </thead>
-              <tbody>
-                {clubs.map((club, i) => (
-                  <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                    <td className="px-4 py-2.5 font-medium text-gray-800">{club.name}</td>
-                    <td className="px-4 py-2.5 text-gray-600">{club.region}</td>
-                    <td className="px-4 py-2.5 text-center text-gray-600">{club.members}명</td>
-                    <td className="px-4 py-2.5 text-center text-gray-600">{club.founded}년</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+              <span className="w-1 h-6 bg-purple-500 rounded-full inline-block"></span>
+              요일별 모임 안내
+            </h2>
+            {isMember && (
+              <Link to="/clubs" className="text-xs text-gray-500 hover:text-green-600">클럽목록 보기 +</Link>
+            )}
           </div>
+          {!meetings?.length ? (
+            <p className="text-sm text-gray-400 py-6 text-center">모임 정보를 불러오는 중입니다.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-green-600 text-white">
+                    <th className="px-4 py-2 text-left">요일</th>
+                    <th className="px-4 py-2 text-left">담당</th>
+                    <th className="px-4 py-2 text-left">장소</th>
+                    <th className="px-4 py-2 text-left">시간</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {meetings.map((m, i) => (
+                    <tr key={m.id} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                      <td className="px-4 py-2.5 font-medium text-gray-800 whitespace-nowrap">{DAY_NAMES[m.dayOfWeek]}</td>
+                      <td className="px-4 py-2.5 text-gray-700 whitespace-nowrap">
+                        {m.leaderName} <span className="text-xs text-green-700">{m.leaderTitle}</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-gray-600">{m.location || m.address || '-'}</td>
+                      <td className="px-4 py-2.5 text-gray-600 whitespace-nowrap">{formatTimeRange(m.startTime, m.endTime) || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* 회원가입 안내 */}

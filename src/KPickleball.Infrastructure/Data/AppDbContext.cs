@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<ClubMember> ClubMembers => Set<ClubMember>();
     public DbSet<Video> Videos => Set<Video>();
     public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
+    public DbSet<ClubMeeting> ClubMeetings => Set<ClubMeeting>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<TournamentEntry> TournamentEntries => Set<TournamentEntry>();
     public DbSet<Court> Courts => Set<Court>();
@@ -92,6 +93,22 @@ public class AppDbContext : DbContext
             e.Property(p => p.StoragePath).HasMaxLength(500);
             e.HasIndex(p => p.SortOrder);
             e.HasQueryFilter(p => !p.IsDeleted);
+        });
+
+        // Club Meeting (요일별 모임)
+        modelBuilder.Entity<ClubMeeting>(e =>
+        {
+            e.Property(m => m.Name).HasMaxLength(100);
+            e.Property(m => m.LeaderName).HasMaxLength(50);
+            e.Property(m => m.LeaderTitle).HasMaxLength(30);
+            e.Property(m => m.Location).HasMaxLength(200);
+            e.Property(m => m.Address).HasMaxLength(300);
+            e.Property(m => m.StartTime).HasMaxLength(5);
+            e.Property(m => m.EndTime).HasMaxLength(5);
+            e.Property(m => m.Contact).HasMaxLength(100);
+            e.Property(m => m.Note).HasMaxLength(500);
+            e.HasIndex(m => new { m.DayOfWeek, m.SortOrder });
+            e.HasQueryFilter(m => !m.IsDeleted);
         });
 
         // Tournament

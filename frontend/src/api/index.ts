@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult } from '../types'
+import type { RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -120,6 +120,15 @@ export const courtsApi = {
   getById: (id: number) => api.get(`/courts/${id}`),
   addReview: (courtId: number, data: { rating: number; comment?: string }) =>
     api.post(`/courts/${courtId}/reviews`, data),
+}
+
+// ── 요일별 모임 (클럽목록) API ─────────────────────────
+export const meetingsApi = {
+  getList: (includeInactive = false) =>
+    api.get<ClubMeeting[]>('/meetings', { params: { includeInactive } }).then(r => r.data),
+  create: (data: SaveClubMeeting) => api.post<ClubMeeting>('/meetings', data),
+  update: (id: number, data: SaveClubMeeting) => api.put<ClubMeeting>(`/meetings/${id}`, data),
+  delete: (id: number) => api.delete(`/meetings/${id}`),
 }
 
 // ── 사진 갤러리 API ───────────────────────────────────
