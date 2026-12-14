@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authApi } from '../api'
 import type { RegisterResult } from '../types'
+import PasswordInput from '../components/common/PasswordInput'
 import toast from 'react-hot-toast'
 
 const US_STATES = [
@@ -21,7 +22,6 @@ export default function RegisterPage() {
     nickname: '', state: '', city: '', phone: '', joinMessage: '',
   })
   const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const [done, setDone] = useState<RegisterResult | null>(null)
   const navigate = useNavigate()
 
@@ -116,24 +116,18 @@ export default function RegisterPage() {
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               비밀번호 <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <input type={showPassword ? 'text' : 'password'} name="password"
-                value={form.password} onChange={handleChange} required
-                placeholder="6자 이상 입력"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent pr-16" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-600">
-                {showPassword ? '숨기기' : '보기'}
-              </button>
-            </div>
+            <PasswordInput name="password"
+              value={form.password} onChange={handleChange} required autoComplete="new-password"
+              placeholder="6자 이상 입력"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               비밀번호 확인 <span className="text-red-500">*</span>
             </label>
-            <input type="password" name="confirmPassword" value={form.confirmPassword}
-              onChange={handleChange} required placeholder="비밀번호 재입력"
+            <PasswordInput name="confirmPassword" value={form.confirmPassword}
+              onChange={handleChange} required autoComplete="new-password" placeholder="비밀번호 재입력"
               className={`w-full px-4 py-3 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent ${
                 form.confirmPassword && form.password !== form.confirmPassword
                   ? 'border-red-400 bg-red-50' : 'border-gray-300'

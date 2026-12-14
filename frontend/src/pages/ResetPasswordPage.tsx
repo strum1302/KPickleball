@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { authApi } from '../api'
+import PasswordInput from '../components/common/PasswordInput'
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams()
@@ -11,7 +12,6 @@ export default function ResetPasswordPage() {
 
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
-  const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const invalidLink = !email || !token
@@ -55,18 +55,15 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">새 비밀번호 (6자 이상)</label>
-              <input type={show ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)}
+              <PasswordInput value={pw} onChange={e => setPw(e.target.value)}
                 required minLength={6} autoFocus autoComplete="new-password" className={input} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">새 비밀번호 확인</label>
-              <input type={show ? 'text' : 'password'} value={pw2} onChange={e => setPw2(e.target.value)}
+              <PasswordInput value={pw2} onChange={e => setPw2(e.target.value)}
                 required minLength={6} autoComplete="new-password" className={input} />
               {pw2 && pw !== pw2 && <p className="text-xs text-red-500 mt-1">비밀번호가 서로 다릅니다.</p>}
             </div>
-            <label className="flex items-center gap-2 text-sm text-gray-600">
-              <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> 비밀번호 보기
-            </label>
             <button type="submit" disabled={loading}
               className="w-full bg-green-600 text-white py-3 rounded-lg font-medium hover:bg-green-700 disabled:opacity-50 text-sm">
               {loading ? '변경 중...' : '비밀번호 변경'}

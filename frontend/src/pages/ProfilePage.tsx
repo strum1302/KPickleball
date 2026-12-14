@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { KeyRound, UserRound, AlertTriangle } from 'lucide-react'
 import { authApi } from '../api'
+import PasswordInput from '../components/common/PasswordInput'
 import { useAuthStore } from '../store/authStore'
 import { US_STATES } from '../lib/usStates'
 import { displayTitle, STATUS_LABEL } from '../lib/membership'
@@ -141,21 +142,27 @@ export default function ProfilePage() {
         {needsCurrent ? (
           <label className="block text-sm">
             <span className="text-gray-700 font-medium">{mustChange ? '임시 비밀번호' : '현재 비밀번호'}</span>
-            <input type="password" value={pw.current} onChange={e => setPw(f => ({ ...f, current: e.target.value }))}
-              required autoComplete="current-password" className={`${input} mt-1`} />
+            <div className="mt-1">
+              <PasswordInput value={pw.current} onChange={e => setPw(f => ({ ...f, current: e.target.value }))}
+                required autoComplete="current-password" className={input} />
+            </div>
           </label>
         ) : (
           <p className="text-sm text-gray-500">Google로 가입한 계정입니다. 이메일 로그인용 비밀번호를 새로 만들 수 있습니다.</p>
         )}
         <label className="block text-sm">
           <span className="text-gray-700 font-medium">새 비밀번호 (6자 이상)</span>
-          <input type="password" value={pw.next} onChange={e => setPw(f => ({ ...f, next: e.target.value }))}
-            required minLength={6} autoComplete="new-password" className={`${input} mt-1`} />
+          <div className="mt-1">
+            <PasswordInput value={pw.next} onChange={e => setPw(f => ({ ...f, next: e.target.value }))}
+              required minLength={6} autoComplete="new-password" className={input} />
+          </div>
         </label>
         <label className="block text-sm">
           <span className="text-gray-700 font-medium">새 비밀번호 확인</span>
-          <input type="password" value={pw.confirm} onChange={e => setPw(f => ({ ...f, confirm: e.target.value }))}
-            required minLength={6} autoComplete="new-password" className={`${input} mt-1`} />
+          <div className="mt-1">
+            <PasswordInput value={pw.confirm} onChange={e => setPw(f => ({ ...f, confirm: e.target.value }))}
+              required minLength={6} autoComplete="new-password" className={input} />
+          </div>
           {pw.confirm && pw.next !== pw.confirm && <span className="text-xs text-red-500">새 비밀번호가 서로 다릅니다.</span>}
         </label>
         <button type="submit" disabled={savingPw}
