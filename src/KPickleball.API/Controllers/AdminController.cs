@@ -23,12 +23,15 @@ public class AdminController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IMemberNotificationService _notify;
+    private readonly IAuthService _auth;
     private readonly ILogger<AdminController> _logger;
 
-    public AdminController(AppDbContext db, IMemberNotificationService notify, ILogger<AdminController> logger)
+    public AdminController(AppDbContext db, IMemberNotificationService notify, IAuthService auth,
+        ILogger<AdminController> logger)
     {
         _db = db;
         _notify = notify;
+        _auth = auth;
         _logger = logger;
     }
 
@@ -242,6 +245,24 @@ public class AdminController : ControllerBase
             position = user.Position.ToString(),
             permissions = Permissions.For(user.Role, user.Position)
         });
+    }
+
+    // ── 임시 비밀번호 발급 ─────────────────────────────
+    // 메일을 받을 수 없는 회원용. 발급한 비밀번호는 이 응답에서 한 번만 보여주고 저장하지 않음.
+    [HttpPost("members/{id:int}/temp-password")]
+    [Authorize(Policy = Permissions.MembersApprove)]
+    public async Task<IActionResult> IssueTempPassword(int id)
+    {
+        var user = await FindAsync(id);
+        GuardNotSelfOrAdmin(user);
+        if (user.MemberStatus != MemberStatus.Approved)
+            return BadRequest(new { message = "정회원에게만 임시 비밀번호를 발급할 수 있습니다." });
+
+        var temp = await _auth.IssueTemporaryPasswordAsync(id);
+        user.AdminMemo = AppendMemo(user.AdminMemo, $"임시 비밀번호 발급 (by {User.FindFirstValue(ClaimTypes.Name)})");
+        await _db.SaveChangesAsync();
+
+        return Ok(new { tempPassword = temp, message = $"{user.Nickname} 님의 임시 비밀번호가 발급되었습니다." });
     }
 
     // ── 운영진 메모 ───────────────────────────────────

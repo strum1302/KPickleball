@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Search, X, Check, Ban, RotateCcw, Save, Shield } from 'lucide-react'
+import { Search, X, Check, Ban, RotateCcw, Save, Shield, KeyRound, Copy } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import api, { membersApi } from '../api'
 import type { MemberListItem } from '../types'
@@ -284,6 +284,22 @@ function MemberDrawer({ id, onClose, onChanged }: { id: number; onClose: () => v
   const [position, setPosition] = useState<string | null>(null)
   const [role, setRole] = useState<string | null>(null)
   const [memo, setMemo] = useState<string | null>(null)
+  const [tempPw, setTempPw] = useState<string | null>(null)
+
+  const issueTempPassword = async () => {
+    if (!window.confirm(
+      `${m?.nickname} 님의 임시 비밀번호를 발급할까요?\n\n` +
+      '- 기존 비밀번호는 더 이상 쓸 수 없고, 로그인 중인 기기는 모두 로그아웃됩니다.\n' +
+      '- 회원은 임시 비밀번호로 로그인한 뒤 새 비밀번호로 바꾸게 됩니다.'
+    )) return
+    try {
+      const r = await membersApi.tempPassword(id)
+      setTempPw(r.tempPassword)
+      onChanged()
+    } catch (e) {
+      toast.error(errMsg(e, '임시 비밀번호 발급에 실패했습니다.'))
+    }
+  }
 
   const run = useMutation({
     mutationFn: (fn: () => Promise<any>) => fn(),
@@ -420,6 +436,37 @@ function MemberDrawer({ id, onClose, onChanged }: { id: number; onClose: () => v
                   ))}
               </div>
             </div>
+
+            {/* 비밀번호 */}
+            {canApprove && !isSelf && m.status === 'Approved' && (m.role !== 'Admin' || isAdmin) && (
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-2">비밀번호</p>
+                {tempPw ? (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <p className="text-xs text-amber-800 mb-2">
+                      아래 임시 비밀번호를 회원에게 직접 전달해 주세요. <b>이 창을 닫으면 다시 볼 수 없습니다.</b>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-white border border-amber-200 rounded px-3 py-2 text-lg font-mono tracking-wider text-gray-900">
+                        {tempPw}
+                      </code>
+                      <button onClick={() => { navigator.clipboard?.writeText(tempPw); toast.success('복사했습니다.') }}
+                        className="p-2 border border-amber-300 rounded hover:bg-amber-100" title="복사"><Copy size={16} /></button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <button onClick={issueTempPassword}
+                      className="flex items-center gap-1 border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm hover:bg-gray-50">
+                      <KeyRound size={14} /> 임시 비밀번호 발급
+                    </button>
+                    <p className="text-xs text-gray-400 mt-1">
+                      비밀번호 찾기 메일을 받을 수 없는 회원용입니다. 회원은 다음 로그인 때 새 비밀번호로 바꾸게 됩니다.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
 
             {/* 운영진 메모 */}
             {canApprove && (

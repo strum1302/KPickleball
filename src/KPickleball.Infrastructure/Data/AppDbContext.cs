@@ -36,6 +36,7 @@ public class AppDbContext : DbContext
             e.Property(u => u.Phone).HasMaxLength(30);
             e.Property(u => u.JoinMessage).HasMaxLength(1000);
             e.Property(u => u.AdminMemo).HasMaxLength(2000);
+            e.Property(u => u.PasswordResetTokenHash).HasMaxLength(100);
         });
 
         // Post

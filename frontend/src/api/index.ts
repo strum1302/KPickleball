@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
+import type { Profile, RegisterResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -53,6 +53,19 @@ export const authApi = {
   googleLogin: (idToken: string) =>
     api.post('/auth/google', { idToken }),
   me: () => api.get('/auth/me'),
+
+  // 비밀번호 찾기 / 재설정
+  forgotPassword: (email: string) =>
+    api.post<{ message: string }>('/auth/forgot-password', { email }),
+  resetPassword: (data: { email: string; token: string; newPassword: string }) =>
+    api.post<{ message: string }>('/auth/reset-password', data),
+
+  // 내 정보 / 비밀번호 변경
+  getProfile: () => api.get<Profile>('/auth/profile').then(r => r.data),
+  updateProfile: (data: { nickname: string; phone?: string; state?: string; city?: string }) =>
+    api.put<Profile>('/auth/profile', data).then(r => r.data),
+  changePassword: (data: { currentPassword?: string; newPassword: string }) =>
+    api.put('/auth/password', data),   // 새 토큰(accessToken, refreshToken, user) 반환
 }
 
 // ── Posts API ─────────────────────────────────────
@@ -156,6 +169,8 @@ export const membersApi = {
   setRole: (id: number, data: { role?: string; position?: string }) =>
     api.put(`/admin/members/${id}/role`, data),
   setMemo: (id: number, memo: string) => api.put(`/admin/members/${id}/memo`, { memo }),
+  tempPassword: (id: number) =>
+    api.post<{ tempPassword: string; message: string }>(`/admin/members/${id}/temp-password`).then(r => r.data),
   executives: () =>
     api.get<{ nickname: string; position: string; state?: string; city?: string; profileImageUrl?: string }[]>(
       '/members/executives').then(r => r.data),

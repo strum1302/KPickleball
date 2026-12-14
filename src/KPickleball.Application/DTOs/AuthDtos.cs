@@ -40,9 +40,37 @@ public record UserDto(
     string Role,
     string Position,
     string MemberStatus,
-    IReadOnlyList<string> Permissions
+    IReadOnlyList<string> Permissions,
+    bool MustChangePassword = false
 );
 
 public record RefreshTokenDto(string RefreshToken);
 
 public record GoogleLoginDto(string IdToken);
+
+// ── 비밀번호 / 내 정보 ─────────────────────────────────
+public record ForgotPasswordDto(string Email);
+
+public record ResetPasswordDto(string Email, string Token, string NewPassword);
+
+/// <summary>CurrentPassword: Google 가입 등 비밀번호가 없는 계정은 생략 가능</summary>
+public record ChangePasswordDto(string? CurrentPassword, string NewPassword);
+
+public record UpdateProfileDto(string Nickname, string? Phone, string? State, string? City);
+
+public record ProfileDto(
+    int Id,
+    string Email,
+    string Nickname,
+    string? ProfileImageUrl,
+    string? Phone,
+    string? State,
+    string? City,
+    string Level,
+    string Role,
+    string Position,
+    string MemberStatus,
+    DateTime CreatedAt,
+    bool HasPassword,
+    bool MustChangePassword
+);

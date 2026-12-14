@@ -57,6 +57,40 @@ public class AuthController : ControllerBase
         var permissions = User.FindAll(Permissions.ClaimType).Select(c => c.Value).ToList();
         return Ok(new { userId, email, nickname, role, position, permissions });
     }
+
+    // ── 비밀번호 찾기 / 재설정 ─────────────────────────────
+    // 가입 여부를 알 수 없도록 항상 같은 응답
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+    {
+        await _authService.ForgotPasswordAsync(dto.Email);
+        return Ok(new { message = "가입된 이메일이라면 비밀번호 재설정 링크를 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요." });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        await _authService.ResetPasswordAsync(dto);
+        return Ok(new { message = "비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요." });
+    }
+
+    // ── 내 정보 / 비밀번호 변경 (로그인 필요) ───────────────
+    private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [Authorize]
+    [HttpGet("profile")]
+    public async Task<IActionResult> GetProfile()
+        => Ok(await _authService.GetProfileAsync(CurrentUserId));
+
+    [Authorize]
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDto dto)
+        => Ok(await _authService.UpdateProfileAsync(CurrentUserId, dto));
+
+    [Authorize]
+    [HttpPut("password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        => Ok(await _authService.ChangePasswordAsync(CurrentUserId, dto));   // 새 토큰 반환
 }
 
 // ── Posts Controller ─────────────────────────────

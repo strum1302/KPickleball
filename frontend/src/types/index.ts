@@ -11,6 +11,24 @@ export interface User {
   position?: string            // 'None' | 'President' | 'VicePresident' | 'Secretary' | 'Auditor' | 'HeadCoach' | 'Coach'
   memberStatus?: string        // 'Pending' | 'Approved' | 'Rejected' | 'Suspended'
   permissions?: string[]
+  mustChangePassword?: boolean // 임시 비밀번호로 로그인한 경우
+}
+
+export interface Profile {
+  id: number
+  email: string
+  nickname: string
+  profileImageUrl?: string
+  phone?: string
+  state?: string
+  city?: string
+  level: string
+  role: string
+  position: string
+  memberStatus: string
+  createdAt: string
+  hasPassword: boolean
+  mustChangePassword: boolean
 }
 
 export interface RegisterResult {

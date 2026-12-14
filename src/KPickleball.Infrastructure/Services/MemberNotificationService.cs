@@ -85,6 +85,20 @@ public class MemberNotificationService : IMemberNotificationService
 {(string.IsNullOrWhiteSpace(reason) ? "" : $"<p>사유: {H(reason)}</p>")}
 <p>문의 사항은 운영진에게 연락해 주세요.</p>"));
 
+    public Task SendPasswordResetAsync(User u, string token)
+    {
+        var link = $"{SiteUrl}/reset-password?email={Uri.EscapeDataString(u.Email)}&token={Uri.EscapeDataString(token)}";
+        return _email.SendAsync(new[] { u.Email },
+            "[K-Pickleball] 비밀번호 재설정 안내",
+            Wrap($@"
+<p><b>{H(u.Nickname)}</b>님, 비밀번호 재설정을 요청하셨습니다.</p>
+<p>아래 버튼을 눌러 새 비밀번호를 설정해 주세요. 이 링크는 <b>1시간 동안 한 번만</b> 사용할 수 있습니다.</p>
+<p style=""margin-top:20px"">
+  <a href=""{link}"" style=""background:#16a34a;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none"">비밀번호 재설정하기</a>
+</p>
+<p style=""color:#6b7280;font-size:13px;margin-top:20px"">본인이 요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.</p>"));
+    }
+
     /// <summary>가입 승인 권한이 있는 승인된 회원 + 설정의 추가 수신자</summary>
     private async Task<List<string>> GetApproverEmailsAsync()
     {

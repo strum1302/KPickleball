@@ -228,7 +228,160 @@ public class AuthService : IAuthService
             user.ProfileImageUrl, user.State, user.City,
             user.Level.ToString(), user.Role.ToString(),
             user.Position.ToString(), user.MemberStatus.ToString(),
-            Permissions.For(user.Role, user.Position)
+            Permissions.For(user.Role, user.Position),
+            user.MustChangePassword
         )
     );
+
+    // ══ 비밀번호 / 내 정보 ═══════════════════════════════
+    private const int MinPasswordLength = 6;
+    private static readonly TimeSpan ResetTokenLifetime = TimeSpan.FromHours(1);
+
+    private static void ValidateNewPassword(string? pw)
+    {
+        if (string.IsNullOrEmpty(pw) || pw.Length < MinPasswordLength)
+            throw new InvalidOperationException($"비밀번호는 {MinPasswordLength}자 이상이어야 합니다.");
+        if (pw.Length > 100)
+            throw new InvalidOperationException("비밀번호가 너무 깁니다.");
+    }
+
+    private static string Sha256Hex(string s) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
+
+    private static string NewUrlSafeToken(int bytes = 32) =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(bytes))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>
+    /// 비밀번호 찾기: 승인된 회원이면 1시간짜리 재설정 링크를 메일로 보냄.
+    /// 가입 여부를 알 수 없도록 결과와 상관없이 같은 응답을 주며, 예외도 던지지 않음.
+    /// </summary>
+    public async Task ForgotPasswordAsync(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return;
+        var user = await _userRepo.GetByEmailAsync(email.Trim().ToLower());
+        if (user == null || user.IsDeleted || user.MemberStatus != MemberStatus.Approved) return;
+
+        // 1분 안에 다시 요청하면 무시 (메일 폭탄 방지)
+        if (user.PasswordResetExpiry.HasValue &&
+            user.PasswordResetExpiry.Value - ResetTokenLifetime > DateTime.UtcNow.AddMinutes(-1))
+            return;
+
+        var token = NewUrlSafeToken();
+        user.PasswordResetTokenHash = Sha256Hex(token);
+        user.PasswordResetExpiry = DateTime.UtcNow.Add(ResetTokenLifetime);
+        await _userRepo.SaveChangesAsync();
+
+        try { await _notify.SendPasswordResetAsync(user, token); }
+        catch (Exception ex) { _logger.LogError(ex, "비밀번호 재설정 메일 처리 실패: {Email}", user.Email); }
+    }
+
+    public async Task ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        const string invalid = "재설정 링크가 올바르지 않거나 만료되었습니다. 비밀번호 찾기를 다시 해주세요.";
+        ValidateNewPassword(dto.NewPassword);
+
+        var user = await _userRepo.GetByEmailAsync((dto.Email ?? "").Trim().ToLower());
+        if (user == null || string.IsNullOrEmpty(user.PasswordResetTokenHash) ||
+            user.PasswordResetExpiry == null || user.PasswordResetExpiry < DateTime.UtcNow ||
+            string.IsNullOrWhiteSpace(dto.Token))
+            throw new InvalidOperationException(invalid);
+
+        var given = Encoding.ASCII.GetBytes(Sha256Hex(dto.Token.Trim()));
+        var stored = Encoding.ASCII.GetBytes(user.PasswordResetTokenHash);
+        if (!CryptographicOperations.FixedTimeEquals(given, stored))
+            throw new InvalidOperationException(invalid);
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        user.PasswordResetTokenHash = null;      // 한 번만 사용
+        user.PasswordResetExpiry = null;
+        user.MustChangePassword = false;
+        user.RefreshToken = null;                // 다른 기기 로그인 해제
+        user.RefreshTokenExpiry = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepo.SaveChangesAsync();
+    }
+
+    public async Task<AuthResponseDto> ChangePasswordAsync(int userId, ChangePasswordDto dto)
+    {
+        var user = await _userRepo.GetByIdAsync(userId)
+            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+        ValidateNewPassword(dto.NewPassword);
+
+        if (!string.IsNullOrEmpty(user.PasswordHash))
+        {
+            if (string.IsNullOrEmpty(dto.CurrentPassword) ||
+                !BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+                throw new InvalidOperationException("현재 비밀번호가 올바르지 않습니다.");
+            if (dto.CurrentPassword == dto.NewPassword)
+                throw new InvalidOperationException("새 비밀번호가 현재 비밀번호와 같습니다.");
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        user.MustChangePassword = false;
+        user.PasswordResetTokenHash = null;
+        user.PasswordResetExpiry = null;
+        // 새 Refresh Token 발급 → 다른 기기의 로그인은 해제되고 지금 기기는 유지
+        user.RefreshToken = GenerateRefreshToken();
+        user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(30);
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepo.SaveChangesAsync();
+
+        return BuildAuthResponse(user);
+    }
+
+    public async Task<ProfileDto> GetProfileAsync(int userId)
+    {
+        var user = await _userRepo.GetByIdAsync(userId)
+            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+        return ToProfile(user);
+    }
+
+    public async Task<ProfileDto> UpdateProfileAsync(int userId, UpdateProfileDto dto)
+    {
+        var user = await _userRepo.GetByIdAsync(userId)
+            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+
+        var nickname = (dto.Nickname ?? "").Trim();
+        if (nickname.Length < 2 || nickname.Length > 50)
+            throw new InvalidOperationException("닉네임은 2~50자로 입력해주세요.");
+        if (!string.Equals(nickname, user.Nickname, StringComparison.Ordinal) &&
+            await _userRepo.NicknameExistsAsync(nickname))
+            throw new InvalidOperationException("이미 사용 중인 닉네임입니다.");
+
+        string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        user.Nickname = nickname;
+        user.Phone = Clean(dto.Phone);
+        user.State = Clean(dto.State);
+        user.City = Clean(dto.City);
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepo.SaveChangesAsync();
+        return ToProfile(user);
+    }
+
+    public async Task<string> IssueTemporaryPasswordAsync(int userId)
+    {
+        var user = await _userRepo.GetByIdAsync(userId)
+            ?? throw new KeyNotFoundException("회원을 찾을 수 없습니다.");
+
+        // 헷갈리는 문자(0/O, 1/l/I) 제외
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        var temp = new string(Enumerable.Range(0, 10)
+            .Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)]).ToArray());
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(temp);
+        user.MustChangePassword = true;
+        user.PasswordResetTokenHash = null;
+        user.PasswordResetExpiry = null;
+        user.RefreshToken = null;          // 기존 로그인 해제
+        user.RefreshTokenExpiry = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        await _userRepo.SaveChangesAsync();
+        return temp;
+    }
+
+    private static ProfileDto ToProfile(User u) => new(
+        u.Id, u.Email, u.Nickname, u.ProfileImageUrl, u.Phone, u.State, u.City,
+        u.Level.ToString(), u.Role.ToString(), u.Position.ToString(), u.MemberStatus.ToString(),
+        u.CreatedAt, !string.IsNullOrEmpty(u.PasswordHash), u.MustChangePassword);
 }

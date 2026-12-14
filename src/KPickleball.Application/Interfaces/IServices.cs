@@ -9,6 +9,15 @@ public interface IAuthService
     Task<AuthResponseDto> LoginAsync(LoginDto dto);
     Task<AuthResponseDto> RefreshTokenAsync(string refreshToken);
     Task<AuthResponseDto> GoogleLoginAsync(string idToken);
+
+    // 비밀번호 / 내 정보
+    Task ForgotPasswordAsync(string email);
+    Task ResetPasswordAsync(ResetPasswordDto dto);
+    Task<AuthResponseDto> ChangePasswordAsync(int userId, ChangePasswordDto dto);
+    Task<ProfileDto> GetProfileAsync(int userId);
+    Task<ProfileDto> UpdateProfileAsync(int userId, UpdateProfileDto dto);
+    /// <summary>운영진용: 임시 비밀번호 발급 (다음 로그인 때 변경 필요). 발급한 비밀번호 원문을 반환</summary>
+    Task<string> IssueTemporaryPasswordAsync(int userId);
     string GenerateAccessToken(User user);
     string GenerateRefreshToken();
  

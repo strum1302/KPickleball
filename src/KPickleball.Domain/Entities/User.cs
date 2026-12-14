@@ -28,6 +28,11 @@ public class User : BaseEntity
     public int? ApprovedById { get; set; }
     public string? AdminMemo { get; set; }        // 운영진 전용 메모
 
+    // ── 비밀번호 재설정 ──
+    public string? PasswordResetTokenHash { get; set; }   // 재설정 링크 토큰의 SHA-256 해시 (원문은 메일로만 전달)
+    public DateTime? PasswordResetExpiry { get; set; }
+    public bool MustChangePassword { get; set; }          // 임시 비밀번호 발급 후 변경 필요
+
     // Navigation
     public ICollection<Post> Posts { get; set; } = new List<Post>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();

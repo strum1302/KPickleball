@@ -18,6 +18,12 @@ export default function LoginPage() {
     try {
       const { data } = await authApi.login({ email, password })
       setAuth(data.user, data.accessToken, data.refreshToken)
+      if (data.user.mustChangePassword) {
+        // 임시 비밀번호로 로그인 → 비밀번호 변경 화면으로
+        toast('임시 비밀번호로 로그인했습니다. 새 비밀번호로 변경해 주세요.', { icon: '🔑', duration: 6000 })
+        navigate('/profile')
+        return
+      }
       toast.success(`환영합니다, ${data.user.nickname}!`)
       navigate('/')
     } catch (err: any) {
@@ -56,9 +62,9 @@ export default function LoginPage() {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-sm font-medium text-gray-700">비밀번호</label>
-              <button type="button" className="text-xs text-green-600 hover:underline">
+              <Link to="/forgot-password" className="text-xs text-green-600 hover:underline">
                 비밀번호 찾기
-              </button>
+              </Link>
             </div>
             <div className="relative">
               <input
