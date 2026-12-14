@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 
+// 임원진 - 요일별 모임 담당
 const executives = [
-  { role: '회장', name: '홍길동', region: '시카고' },
-  { role: '부회장', name: '김철수', region: 'LA' },
-  { role: '총무', name: '이영희', region: '뉴욕' },
-  { role: '감사', name: '박민준', region: '달라스' },
+  { day: '월요일', name: '변문수', role: '회장' },
+  { day: '화요일', name: '이미자', role: '반장' },
+  { day: '수요일', name: '김준영', role: '회장' },
+  { day: '목요일', name: '윤동회', role: '회장' },
+  { day: '금요일', name: '김준영', role: '회장' },
+  { day: '토요일', name: '신미자', role: '반장' },
 ]
 
 const clubs = [
@@ -70,16 +73,19 @@ export default function AboutPage() {
           <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
             <span className="w-1 h-6 bg-yellow-500 rounded-full inline-block"></span>
             임원진
+            <span className="text-sm font-normal text-gray-500 ml-1">요일별 모임 담당</span>
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {executives.map((exec, i) => (
               <div key={i} className="text-center p-4 bg-gray-50 rounded-lg border border-gray-100">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
+                <p className="inline-block text-xs font-bold text-white bg-green-600 px-3 py-1 rounded-full mb-3">
+                  {exec.day}
+                </p>
+                <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center text-2xl mx-auto mb-2">
                   👤
                 </div>
-                <p className="text-xs text-green-600 font-medium mb-1">{exec.role}</p>
                 <p className="font-bold text-gray-800">{exec.name}</p>
-                <p className="text-xs text-gray-500 mt-1">{exec.region}</p>
+                <p className="text-xs text-green-600 font-medium mt-1">{exec.role}</p>
               </div>
             ))}
           </div>
