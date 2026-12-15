@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Play, Building2, Users, MapPin, ArrowRight } from 'lucide-react'
 import { postsApi, videosApi, tournamentsApi } from '../api'
 import { PLACEMENT_LABEL } from '../lib/membership'
 
@@ -48,6 +48,25 @@ const bannerSlides = [
     title: '레슨 & 코칭',
     subtitle: '실력 향상을 위한 프로그램',
     link: '/videos',         // 갤러리 (회원 전용)
+  },
+]
+
+// 하단 바로가기 카드 - 연한 배경 + 그라데이션 테두리
+const quickLinks = [
+  {
+    to: '/about', title: '협회 소개', desc: 'K-Pickleball 협회를 소개합니다', Icon: Building2,
+    border: 'from-green-400 via-emerald-300 to-green-100',
+    bg: 'from-green-50 to-white', iconBg: 'bg-green-100', iconColor: 'text-green-700',
+  },
+  {
+    to: '/clubs', title: '클럽 찾기', desc: '가까운 피클볼 클럽을 찾아보세요', Icon: Users,
+    border: 'from-sky-400 via-blue-300 to-sky-100',
+    bg: 'from-sky-50 to-white', iconBg: 'bg-sky-100', iconColor: 'text-sky-700',
+  },
+  {
+    to: '/courts', title: '코트 찾기', desc: '전국 피클볼 코트를 지도로 확인하세요', Icon: MapPin,
+    border: 'from-amber-400 via-yellow-300 to-amber-100',
+    bg: 'from-amber-50 to-white', iconBg: 'bg-amber-100', iconColor: 'text-amber-700',
   },
 ]
 
@@ -318,24 +337,24 @@ export default function HomePage() {
 
         {/* 하단 바로가기 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link to="/about"
-            className="bg-green-600 text-white rounded-lg p-5 hover:bg-green-700 transition-colors">
-            <div className="text-3xl mb-2">🏢</div>
-            <h4 className="font-bold text-lg mb-1">협회 소개</h4>
-            <p className="text-sm opacity-80">K-Pickleball 협회를 소개합니다</p>
-          </Link>
-          <Link to="/clubs"
-            className="bg-blue-600 text-white rounded-lg p-5 hover:bg-blue-700 transition-colors">
-            <div className="text-3xl mb-2">👥</div>
-            <h4 className="font-bold text-lg mb-1">클럽 찾기</h4>
-            <p className="text-sm opacity-80">가까운 피클볼 클럽을 찾아보세요</p>
-          </Link>
-          <Link to="/courts"
-            className="bg-yellow-600 text-white rounded-lg p-5 hover:bg-yellow-700 transition-colors">
-            <div className="text-3xl mb-2">📍</div>
-            <h4 className="font-bold text-lg mb-1">코트 찾기</h4>
-            <p className="text-sm opacity-80">전국 피클볼 코트를 지도로 확인하세요</p>
-          </Link>
+          {quickLinks.map(q => (
+            // 바깥: 그라데이션 테두리(1.5px) / 안쪽: 연한 배경
+            <Link key={q.to} to={q.to}
+              className={`group block rounded-xl p-[1.5px] bg-gradient-to-br ${q.border} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all`}>
+              <div className={`h-full rounded-[10px] p-5 bg-gradient-to-br ${q.bg} flex items-start gap-4`}>
+                <span className={`flex-shrink-0 w-11 h-11 rounded-full ${q.iconBg} flex items-center justify-center`}>
+                  <q.Icon size={22} className={q.iconColor} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="font-bold text-lg text-gray-900 flex items-center gap-1">
+                    {q.title}
+                    <ArrowRight size={16} className={`${q.iconColor} opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all`} />
+                  </h4>
+                  <p className="text-sm text-gray-600 mt-0.5">{q.desc}</p>
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </div>
