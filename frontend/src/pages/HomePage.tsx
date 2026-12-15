@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { postsApi, videosApi, tournamentsApi } from '../api'
 import { PLACEMENT_LABEL } from '../lib/membership'
 
@@ -113,6 +114,7 @@ export default function HomePage() {
         author: v.authorNickname,
         views: v.viewCount,
         youTubeVideoId: v.youTubeVideoId,
+        thumbnailUrl: v.thumbnailUrl,
       }))
     : [
         { id: 1, title: '키친 앞 발리 피딩 연습', date: '2026-05-27', author: '테스터', views: 150, youTubeVideoId: 'dQw4w9WgXcQ' },
@@ -156,7 +158,7 @@ export default function HomePage() {
                   {slide.subtitle}
                 </p>
                 <Link to={slide.link}
-                  className="inline-block bg-white text-green-700 px-6 py-2.5 rounded-full font-medium hover:bg-green-50 transition-colors shadow-lg">
+                  className="inline-block bg-green-600 text-white px-7 py-3 rounded-full font-semibold hover:bg-green-700 transition-colors shadow-lg">
                   자세히 보기
                 </Link>
               </div>
@@ -167,13 +169,15 @@ export default function HomePage() {
         {/* 이전/다음 버튼 */}
         <button
           onClick={() => setCurrentSlide(prev => (prev - 1 + bannerSlides.length) % bannerSlides.length)}
-          className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/30 hover:bg-black/50 text-white rounded-full flex items-center justify-center transition-colors">
-          ‹
+          aria-label="이전 슬라이드"
+          className="absolute left-3 md:left-5 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 bg-black/35 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition-colors ring-1 ring-white/30">
+          <ChevronLeft size={28} strokeWidth={2.5} />
         </button>
         <button
           onClick={() => setCurrentSlide(prev => (prev + 1) % bannerSlides.length)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/30 hover:bg-black/50 text-white rounded-full flex items-center justify-center transition-colors">
-          ›
+          aria-label="다음 슬라이드"
+          className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 bg-black/35 hover:bg-black/60 text-white rounded-full flex items-center justify-center transition-colors ring-1 ring-white/30">
+          <ChevronRight size={28} strokeWidth={2.5} />
         </button>
 
         {/* 인디케이터 */}
@@ -206,19 +210,28 @@ export default function HomePage() {
               {notices.map((n: any) => (
                 <li key={n.id}>
                   <Link to={`/board/${n.id}`}
-                    className="flex items-center justify-between px-4 py-2.5 hover:bg-green-50 transition-colors group">
-                    <div className="flex items-center gap-2 min-w-0">
+                    className="flex items-center justify-between gap-4 px-4 h-14 hover:bg-green-50 transition-colors group">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       {n.isNew && (
                         <span className="flex-shrink-0 text-xs bg-red-500 text-white px-1.5 py-0.5 rounded font-medium">NEW</span>
                       )}
-                      <span className="text-sm text-gray-700 group-hover:text-green-700 truncate">{n.title}</span>
+                      <span className="text-sm text-gray-700 group-hover:text-green-700 truncate" title={n.title}>{n.title}</span>
                     </div>
-                    <span className="text-xs text-gray-400 flex-shrink-0 ml-2">
+                    <span className="text-xs text-gray-500 flex-shrink-0 tabular-nums">
                       {n.date?.slice(5)}
                     </span>
                   </Link>
                 </li>
               ))}
+              {/* 공지가 5개보다 적으면 빈 줄 대신 게시판 안내 (좌우 카드 높이 맞춤) */}
+              {notices.length < 5 && (
+                <li>
+                  <Link to="/board?category=0"
+                    className="flex items-center justify-center px-4 h-14 text-xs text-gray-500 hover:text-green-700 hover:bg-green-50 transition-colors">
+                    지난 공지 모두 보기 →
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -235,15 +248,29 @@ export default function HomePage() {
               {lessonVideos.map((v: any) => (
                 <li key={v.id}>
                   <Link to="/videos"
-                    className="flex items-center justify-between px-4 py-2.5 hover:bg-red-50 transition-colors group">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="flex-shrink-0 text-red-500">▶</span>
+                    className="flex items-center justify-between gap-4 px-4 h-14 hover:bg-red-50 transition-colors group">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {/* 썸네일 (없으면 재생 아이콘) */}
+                      <span className="relative flex-shrink-0 w-16 h-10 rounded overflow-hidden bg-gray-200 flex items-center justify-center">
+                        {(v.thumbnailUrl || v.youTubeVideoId) ? (
+                          <img
+                            src={v.thumbnailUrl || `https://img.youtube.com/vi/${v.youTubeVideoId}/mqdefault.jpg`}
+                            alt="" loading="lazy"
+                            className="w-full h-full object-cover"
+                            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
+                        ) : null}
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="w-5 h-5 rounded-full bg-black/55 text-white flex items-center justify-center">
+                            <Play size={10} fill="currentColor" className="ml-px" />
+                          </span>
+                        </span>
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm text-gray-700 group-hover:text-red-700 truncate">{v.title}</p>
-                        <p className="text-xs text-gray-400">{v.author} • 조회 {v.views}</p>
+                        <p className="text-sm text-gray-700 group-hover:text-red-700 truncate" title={v.title}>{v.title}</p>
+                        <p className="text-xs text-gray-500 truncate">{v.author} • 조회 {v.views}</p>
                       </div>
                     </div>
-                    <span className="text-xs text-gray-400 flex-shrink-0 ml-2">{v.date?.slice(5)}</span>
+                    <span className="text-xs text-gray-500 flex-shrink-0 tabular-nums">{v.date?.slice(5)}</span>
                   </Link>
                 </li>
               ))}
