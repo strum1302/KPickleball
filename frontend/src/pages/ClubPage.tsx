@@ -162,6 +162,7 @@ export default function ClubPage() {
         tone="teal"
         eyebrow="Club Meetings"
         title="클럽목록"
+        photoIndex={3}
         subtitle="요일별 정기 모임 안내"
         actions={canManage && (
           <button onClick={() => setEditing('new')}

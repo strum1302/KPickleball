@@ -60,6 +60,7 @@ export default function BoardPage() {
         tone="sky"
         eyebrow="Community Board"
         title="게시판"
+        photoIndex={1}
         subtitle="공지사항과 회원 소식을 나누는 공간"
         actions={isAuthenticated && (
           <Link to="/board/create"

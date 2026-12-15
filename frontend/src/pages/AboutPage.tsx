@@ -50,6 +50,7 @@ export default function AboutPage() {
       <PageBanner
         eyebrow="About K-Pickleball"
         title="클럽소개"
+        photoIndex={0}
         subtitle="시카고 일원 한인들의 건강과 친목을 위한 피클볼 커뮤니티"
       />
 

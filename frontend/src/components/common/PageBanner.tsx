@@ -46,28 +46,35 @@ interface Props {
   tone?: BannerTone
   /** 오른쪽에 둘 버튼 (글쓰기, 대회 등록 등) */
   actions?: ReactNode
-  /** 특정 사진을 쓰고 싶을 때. 없으면 갤러리 첫 번째 사진(갤러리 정렬 순서 기준) */
+  /** 갤러리 정렬 순서에서 몇 번째 사진을 쓸지 (0부터). 페이지마다 다르게 지정 */
+  photoIndex?: number
+  /** 특정 사진을 직접 지정할 때 (지정하면 photoIndex 무시) */
   imageUrl?: string
 }
 
-const FALLBACK_IMAGE = '/images/slide1.jpg'
+// 갤러리 사진을 못 불러왔을 때 쓰는 기본 사진들 (홈 슬라이드 사진)
+const FALLBACK_IMAGES = ['/images/slide1.jpg', '/images/slide2.jpg', '/images/slide3.jpg', '/images/slide4.jpg', '/images/slide5.jpg']
 
 /**
  * 페이지 상단 배너 - 파스텔 톤 바탕 + 갤러리 사진을 은은하게.
- * 사진은 갤러리 관리에서 맨 앞에 둔 사진이 쓰입니다.
+ * 사진은 갤러리 정렬 순서에서 photoIndex 번째 사진이 쓰입니다.
+ * 갤러리 사진이 그보다 적으면 처음부터 다시 돌아갑니다.
  */
-export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', actions, imageUrl }: Props) {
+export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', actions, photoIndex = 0, imageUrl }: Props) {
   const [imgFailed, setImgFailed] = useState(false)
   const t = TONES[tone]
 
   const { data } = useQuery({
-    queryKey: ['bannerPhoto'],
-    queryFn: () => photosApi.getList({ page: 1, pageSize: 1 }),
+    queryKey: ['bannerPhotos'],
+    queryFn: () => photosApi.getList({ page: 1, pageSize: 12 }),
     enabled: !imageUrl,
     staleTime: 10 * 60 * 1000,
   })
 
-  const src = imgFailed ? FALLBACK_IMAGE : (imageUrl || data?.items?.[0]?.imageUrl || FALLBACK_IMAGE)
+  const photos = data?.items ?? []
+  const fallback = FALLBACK_IMAGES[photoIndex % FALLBACK_IMAGES.length]
+  const picked = photos.length ? photos[photoIndex % photos.length]?.imageUrl : undefined
+  const src = imgFailed ? fallback : (imageUrl || picked || fallback)
 
   return (
     <section className={`relative overflow-hidden rounded-xl border bg-gradient-to-r ${t.box} px-6 py-5 sm:px-8 sm:py-6 mb-8`}>
