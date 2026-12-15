@@ -29,24 +29,24 @@ export default function PageBanner({ eyebrow, title, subtitle, imageUrl }: Props
   const src = imgFailed ? FALLBACK_IMAGE : (imageUrl || data?.items?.[0]?.imageUrl || FALLBACK_IMAGE)
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-green-100 bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 px-6 py-5 sm:px-8 sm:py-6 mb-8">
+    <section className="relative overflow-hidden rounded-xl border border-green-200 bg-gradient-to-r from-green-200 via-emerald-100 to-teal-100 px-6 py-5 sm:px-8 sm:py-6 mb-8">
       {/* 배경 사진 (오른쪽으로 갈수록 보이게) */}
       <img
         src={src}
         alt=""
         aria-hidden
         onError={() => setImgFailed(true)}
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-35 saturate-[0.8]"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
       />
       {/* 글자 쪽(왼쪽)은 파스텔 바탕으로 덮어 가독성 확보 */}
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-green-50 via-green-50/85 to-emerald-50/30" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-green-200 via-green-100/75 to-emerald-100/0" />
 
       <div className="relative">
         {eyebrow && (
-          <p className="text-[11px] sm:text-xs font-semibold tracking-wider text-green-700/80 uppercase">{eyebrow}</p>
+          <p className="text-[11px] sm:text-xs font-semibold tracking-wider text-green-800 uppercase">{eyebrow}</p>
         )}
         <h1 className="text-2xl sm:text-3xl font-bold text-green-900 mt-1">{title}</h1>
-        {subtitle && <p className="text-sm sm:text-base text-green-800/80 mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-sm sm:text-base text-green-900/80 mt-1">{subtitle}</p>}
       </div>
     </section>
   )
