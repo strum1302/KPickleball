@@ -10,6 +10,7 @@ import { useAuthStore } from '../store/authStore'
 import { PERM, hasPerm } from '../lib/membership'
 import toast from 'react-hot-toast'
 import { formatDistanceToNow } from 'date-fns'
+import PageBanner from '../components/common/PageBanner'
 
 // ── 영상 분류 ─────────────────────────────────────────
 const CATEGORIES: { value: VideoCategory | ''; label: string }[] = [
@@ -647,21 +648,26 @@ export default function VideoPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">갤러리</h1>
-        {tab === 'video' && isAuthenticated && !videoOrder && (
-          <button onClick={() => setShowVideoModal(true)}
-            className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700">
-            <Plus size={16} /> 영상 등록
-          </button>
-        )}
-        {tab === 'photo' && canManage && !photoOrder && (
-          <button onClick={() => setShowPhotoModal(true)}
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700">
-            <Plus size={16} /> 사진 올리기
-          </button>
-        )}
-      </div>
+      <PageBanner
+        tone="rose"
+        eyebrow="Gallery"
+        title="갤러리"
+        subtitle="모임과 대회의 영상·사진 모음"
+        actions={<>
+          {tab === 'video' && isAuthenticated && !videoOrder && (
+            <button onClick={() => setShowVideoModal(true)}
+              className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 shadow-sm">
+              <Plus size={16} /> 영상 등록
+            </button>
+          )}
+          {tab === 'photo' && canManage && !photoOrder && (
+            <button onClick={() => setShowPhotoModal(true)}
+              className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 shadow-sm">
+              <Plus size={16} /> 사진 올리기
+            </button>
+          )}
+        </>}
+      />
 
       {/* 동영상/사진 탭 */}
       <div className="flex gap-2 mb-6">

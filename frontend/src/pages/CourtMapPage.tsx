@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import PageBanner from '../components/common/PageBanner';
 
 // Leaflet 마커 아이콘 설정 (빌드 시 아이콘 경로 문제 해결)
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -24,14 +25,24 @@ const CourtMapPage = () => {
     queryFn: fetchCourts 
   });
 
-  if (isLoading) return <div className="p-10 text-center">코트 정보를 불러오는 중입니다...</div>;
-  if (!courts || courts.length === 0) return <div className="p-10 text-center">조회된 코트가 없습니다.</div>;
+  const banner = (
+    <PageBanner
+      tone="indigo"
+      eyebrow="Find a Court"
+      title="코트 찾기"
+      subtitle="가까운 피클볼 코트를 지도로 확인하세요"
+    />
+  );
+
+  if (isLoading) return <div>{banner}<div className="p-10 text-center text-gray-500">코트 정보를 불러오는 중입니다...</div></div>;
+  if (!courts || courts.length === 0) return <div>{banner}<div className="p-10 text-center text-gray-500">조회된 코트가 없습니다.</div></div>;
 
   return (
-    <div className="flex w-full h-[calc(100vh-100px)] p-4 gap-4">
+    <div>
+    {banner}
+    <div className="flex w-full h-[calc(100vh-340px)] min-h-[460px] gap-4">
       {/* 왼쪽 목록 영역 */}
       <div className="w-1/3 overflow-y-auto space-y-4 pr-2">
-        <h2 className="text-2xl font-bold mb-6 text-gray-800">코트 찾기 (Find a Court)</h2>
         {courts.map((court: any) => (
           <div key={court.id} className="p-5 bg-white rounded-xl shadow-sm border border-gray-200 hover:border-green-500 transition-all cursor-pointer">
             <h3 className="font-bold text-lg text-green-700">{court.name}</h3>
@@ -64,6 +75,7 @@ const CourtMapPage = () => {
           ))}
         </MapContainer>
       </div>
+    </div>
     </div>
   );
 };

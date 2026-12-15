@@ -6,6 +6,7 @@ import type { BoardCategory, PostList } from '../types'
 import { Eye, ThumbsUp, MessageSquare, Pin, Plus, Search } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { formatDistanceToNow } from 'date-fns'
+import PageBanner from '../components/common/PageBanner'
 
 const CATEGORIES: { value: BoardCategory | ''; label: string }[] = [
   { value: '', label: '전체' },
@@ -55,15 +56,18 @@ export default function BoardPage() {
   return (
     <div>
       {/* 헤더 */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">게시판</h1>
-        {isAuthenticated && (
+      <PageBanner
+        tone="sky"
+        eyebrow="Community Board"
+        title="게시판"
+        subtitle="공지사항과 회원 소식을 나누는 공간"
+        actions={isAuthenticated && (
           <Link to="/board/create"
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700">
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 shadow-sm">
             <Plus size={16} /> 글쓰기
           </Link>
         )}
-      </div>
+      />
 
       {/* 검색창 */}
       <form onSubmit={handleSearch} className="mb-4">

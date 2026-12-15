@@ -6,6 +6,7 @@ import { meetingsApi } from '../api'
 import type { ClubMeeting, SaveClubMeeting } from '../types'
 import { useAuthStore } from '../store/authStore'
 import { PERM, hasPerm, DAY_NAMES, formatTimeRange } from '../lib/membership'
+import PageBanner from '../components/common/PageBanner'
 
 const errMsg = (e: any, fallback: string) => {
   const status: number | undefined = e?.response?.status
@@ -157,18 +158,18 @@ export default function ClubPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">클럽목록</h1>
-          <p className="text-gray-500 text-sm mt-1">요일별 정기 모임 안내</p>
-        </div>
-        {canManage && (
+      <PageBanner
+        tone="teal"
+        eyebrow="Club Meetings"
+        title="클럽목록"
+        subtitle="요일별 정기 모임 안내"
+        actions={canManage && (
           <button onClick={() => setEditing('new')}
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700">
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 shadow-sm">
             <Plus size={16} /> 모임 추가
           </button>
         )}
-      </div>
+      />
 
       {isLoading ? (
         <div className="py-20 text-center text-gray-400">불러오는 중...</div>

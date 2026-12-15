@@ -5,6 +5,7 @@ import { Plus, MapPin, CalendarDays, Users, ExternalLink } from 'lucide-react'
 import { tournamentsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
 import TournamentFormModal from '../components/tournament/TournamentFormModal'
+import PageBanner from '../components/common/PageBanner'
 import {
   PERM, hasPerm, TOURNAMENT_KIND_LABEL, TOURNAMENT_STATUS, formatDateRange, formatDate,
 } from '../lib/membership'
@@ -33,18 +34,18 @@ export default function TournamentPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">대회/일정</h1>
-          <p className="text-gray-500 text-sm mt-1">내부·외부 대회 일정, 참가 신청과 결과</p>
-        </div>
-        {canManage && (
+      <PageBanner
+        tone="amber"
+        eyebrow="Tournaments & Schedule"
+        title="대회/일정"
+        subtitle="내부·외부 대회 일정, 참가 신청과 결과"
+        actions={canManage && (
           <button onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700">
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 shadow-sm">
             <Plus size={16} /> 대회 등록
           </button>
         )}
-      </div>
+      />
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
         <button onClick={() => setWhen('upcoming')} className={tab(when === 'upcoming')}>예정 대회</button>
