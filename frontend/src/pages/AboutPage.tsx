@@ -47,12 +47,6 @@ export default function AboutPage() {
     <div>
       {/* 페이지 헤더 배너 */}
       <section className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-700 via-green-600 to-emerald-500 text-white px-6 py-8 sm:px-10 sm:py-10 mb-8">
-        {/* 코트 라인 장식 */}
-        <div aria-hidden className="hidden sm:block absolute inset-y-0 right-0 w-1/2 opacity-15 pointer-events-none">
-          <div className="absolute inset-4 border-2 border-white rounded"></div>
-          <div className="absolute top-4 bottom-4 left-1/2 border-l-2 border-white"></div>
-          <div className="absolute left-4 right-4 top-1/2 border-t-2 border-white"></div>
-        </div>
         <p className="relative text-xs sm:text-sm font-semibold tracking-wider text-green-100 uppercase">About K-Pickleball</p>
         <h1 className="relative text-3xl sm:text-4xl font-bold mt-2">클럽소개</h1>
         <p className="relative text-green-50 mt-2 sm:text-lg">시카고 일원 한인들의 건강과 친목을 위한 피클볼 커뮤니티</p>
