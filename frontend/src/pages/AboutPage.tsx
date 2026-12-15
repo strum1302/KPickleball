@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { meetingsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
+import PageBanner from '../components/common/PageBanner'
 import { DAY_NAMES, formatTime, formatTimeRange, isApprovedMember } from '../lib/membership'
 
 // 임원진 기본값 (DB를 불러오지 못했을 때만 사용) - 실제 데이터는 클럽목록(요일별 모임)에서 관리
@@ -46,11 +47,11 @@ export default function AboutPage() {
   return (
     <div>
       {/* 페이지 헤더 배너 */}
-      <section className="relative overflow-hidden rounded-xl bg-gradient-to-r from-green-700 via-green-600 to-emerald-500 text-white px-6 py-8 sm:px-10 sm:py-10 mb-8">
-        <p className="relative text-xs sm:text-sm font-semibold tracking-wider text-green-100 uppercase">About K-Pickleball</p>
-        <h1 className="relative text-3xl sm:text-4xl font-bold mt-2">클럽소개</h1>
-        <p className="relative text-green-50 mt-2 sm:text-lg">시카고 일원 한인들의 건강과 친목을 위한 피클볼 커뮤니티</p>
-      </section>
+      <PageBanner
+        eyebrow="About K-Pickleball"
+        title="클럽소개"
+        subtitle="시카고 일원 한인들의 건강과 친목을 위한 피클볼 커뮤니티"
+      />
 
       {/* 코치 소개 */}
       <section className="bg-white rounded-xl border border-gray-200 p-6 sm:p-8 mb-6">
