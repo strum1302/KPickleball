@@ -1,7 +1,7 @@
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Menu, X, ChevronDown, User, Settings, LogOut } from 'lucide-react'
 import { PERM, hasPerm, displayTitle, isApprovedMember } from '../../lib/membership'
 
 export default function Layout() {
@@ -9,6 +9,26 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef<HTMLDivElement>(null)
+
+  // 페이지 이동 시 드롭다운 닫기
+  useEffect(() => { setProfileOpen(false) }, [location.pathname])
+
+  // 바깥 클릭 / ESC로 드롭다운 닫기
+  useEffect(() => {
+    if (!profileOpen) return
+    const onClick = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setProfileOpen(false) }
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [profileOpen])
   const canManage = hasPerm(user, PERM.MembersView)
   const isMember = isApprovedMember(isAuthenticated, user)
   const title = user && (user.role === 'Admin' || (user.position && user.position !== 'None'))
@@ -76,22 +96,40 @@ export default function Layout() {
           {/* 로그인/회원가입 */}
           <div className="hidden lg:flex items-center gap-2 whitespace-nowrap">
             {isAuthenticated ? (
-            <div className="flex items-center gap-2 xl:gap-3">
-              {canManage && (
-                <Link to="/admin"
-                  className="text-sm text-purple-600 font-medium px-3 py-1.5 bg-purple-50 rounded hover:bg-purple-100">
-                  ⚙️ 회원관리
-                </Link>
-              )}
-              <Link to="/profile"
-                className="text-sm text-gray-700 hover:text-green-600 font-medium">
-                👤 {user?.nickname}
-                {title && <span className="ml-1 text-xs text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">{title}</span>}
-              </Link>
-              <button onClick={handleLogout}
-                className="text-sm text-gray-500 hover:text-red-500">
-                로그아웃
+            <div className="relative" ref={profileRef}>
+              <button onClick={() => setProfileOpen(o => !o)}
+                aria-haspopup="menu" aria-expanded={profileOpen}
+                className={`flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full border transition-colors ${
+                  profileOpen ? 'border-green-600 bg-green-50' : 'border-gray-200 hover:border-green-600 hover:bg-green-50'
+                }`}>
+                <span className="w-7 h-7 rounded-full bg-green-100 text-green-800 text-sm font-bold flex items-center justify-center">
+                  {user?.nickname?.charAt(0) || '?'}
+                </span>
+                <span className="text-sm text-gray-800 font-medium">{user?.nickname}</span>
+                {title && <span className="text-xs text-green-800 bg-green-100 px-1.5 py-0.5 rounded">{title}</span>}
+                <ChevronDown size={16} className={`text-gray-500 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
               </button>
+
+              {profileOpen && (
+                <div role="menu"
+                  className="absolute right-0 mt-2 w-48 bg-white rounded-lg border border-gray-200 shadow-lg py-1 z-50">
+                  <Link to="/profile" role="menuitem"
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700">
+                    <User size={16} /> 내 프로필
+                  </Link>
+                  {canManage && (
+                    <Link to="/admin" role="menuitem"
+                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700">
+                      <Settings size={16} /> 회원관리
+                    </Link>
+                  )}
+                  <div className="my-1 border-t border-gray-100"></div>
+                  <button onClick={handleLogout} role="menuitem"
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:bg-red-50 hover:text-red-600">
+                    <LogOut size={16} /> 로그아웃
+                  </button>
+                </div>
+              )}
             </div>
              ) : (
               <>
@@ -131,10 +169,14 @@ export default function Layout() {
               <div className="flex gap-2 pt-2 border-t border-gray-100">
                 {isAuthenticated ? (
                   <>
+                    <Link to="/profile" onClick={() => setMobileMenuOpen(false)}
+                      className="flex-1 text-center py-2 text-gray-700 border border-gray-200 rounded text-sm">
+                      내 프로필
+                    </Link>
                     {canManage && (
                       <Link to="/admin" onClick={() => setMobileMenuOpen(false)}
-                        className="flex-1 text-center py-2 text-purple-600 bg-purple-50 rounded text-sm">
-                        ⚙️ 회원관리
+                        className="flex-1 text-center py-2 text-green-800 bg-green-50 rounded text-sm">
+                        회원관리
                       </Link>
                     )}
                     <button onClick={handleLogout}
