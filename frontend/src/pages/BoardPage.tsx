@@ -61,6 +61,8 @@ export default function BoardPage() {
         eyebrow="Community Board"
         title="게시판"
         photoIndex={1}
+        imageUrl="/images/banners/banner-board.jpg"
+        imagePosition="center 35%"
         subtitle="공지사항과 회원 소식을 나누는 공간"
         actions={isAuthenticated && (
           <Link to="/board/create"

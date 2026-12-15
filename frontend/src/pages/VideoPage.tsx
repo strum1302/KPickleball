@@ -653,6 +653,8 @@ export default function VideoPage() {
         eyebrow="Gallery"
         title="갤러리"
         photoIndex={4}
+        imageUrl="/images/banners/banner-gallery.jpg"
+        imagePosition="center 24%"
         subtitle="모임과 대회의 영상·사진 모음"
         actions={<>
           {tab === 'video' && isAuthenticated && !videoOrder && (

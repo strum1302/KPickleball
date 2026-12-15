@@ -50,6 +50,10 @@ interface Props {
   photoIndex?: number
   /** 특정 사진을 직접 지정할 때 (지정하면 photoIndex 무시) */
   imageUrl?: string
+  /** 사진의 어느 높이를 보여줄지 (예: 'center 30%'). 0%=맨 위, 100%=맨 아래 */
+  imagePosition?: string
+  /** 사진 좌우 뒤집기 (사람이 왼쪽 글자 자리에 있을 때 오른쪽으로 보내기) */
+  imageFlip?: boolean
 }
 
 // 배너를 쓰는 페이지 수 (photoIndex 0~5). 건너뛸 때 이만큼 뒤 사진으로 가서 다른 페이지와 겹치지 않게 함
@@ -65,7 +69,7 @@ const FALLBACK_IMAGES = ['/images/slide1.jpg', '/images/slide2.jpg', '/images/sl
  * 세로 사진이나 정사각형에 가까운 사진은 배너에서 몸이 잘려 보이므로
  * 자동으로 건너뛰고 다음 가로 사진을 씁니다. 가로 사진이 없으면 기본 사진을 씁니다.
  */
-export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', actions, photoIndex = 0, imageUrl }: Props) {
+export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', actions, photoIndex = 0, imageUrl, imagePosition, imageFlip }: Props) {
   const [skip, setSkip] = useState(0)          // 건너뛴 사진 수
   const [useFallback, setUseFallback] = useState(false)
   const [ready, setReady] = useState(false)     // 가로 사진 확인 후에 보여주기
@@ -116,8 +120,9 @@ export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', a
         alt=""
         aria-hidden
         onLoad={handleLoad}
+        style={imagePosition ? { objectPosition: imagePosition } : undefined}
         onError={() => (useFallback ? setReady(false) : next())}
-        className={`absolute inset-0 w-full h-full object-cover object-[center_35%] transition-opacity duration-500 ${ready ? 'opacity-70' : 'opacity-0'}`}
+        className={`absolute inset-0 w-full h-full object-cover object-[center_35%] transition-opacity ${imageFlip ? '-scale-x-100' : ''} duration-500 ${ready ? 'opacity-70' : 'opacity-0'}`}
       />
       {/* 글자 쪽(왼쪽)은 파스텔 바탕으로 덮어 가독성 확보 */}
       <div aria-hidden className={`absolute inset-0 bg-gradient-to-r ${t.overlay}`} />

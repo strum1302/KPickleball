@@ -31,6 +31,8 @@ const CourtMapPage = () => {
       eyebrow="Find a Court"
       title="코트 찾기"
       photoIndex={5}
+      imageUrl="/images/banners/banner-courts.jpg"
+      imagePosition="center 16%"
       subtitle="가까운 피클볼 코트를 지도로 확인하세요"
     />
   );

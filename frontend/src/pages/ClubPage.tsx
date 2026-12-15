@@ -163,6 +163,9 @@ export default function ClubPage() {
         eyebrow="Club Meetings"
         title="클럽목록"
         photoIndex={3}
+        imageUrl="/images/banners/banner-clubs.jpg"
+        imagePosition="center 26%"
+        imageFlip
         subtitle="요일별 정기 모임 안내"
         actions={canManage && (
           <button onClick={() => setEditing('new')}

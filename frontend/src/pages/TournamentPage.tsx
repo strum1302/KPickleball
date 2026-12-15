@@ -39,6 +39,9 @@ export default function TournamentPage() {
         eyebrow="Tournaments & Schedule"
         title="대회/일정"
         photoIndex={2}
+        imageUrl="/images/banners/banner-tournaments.jpg"
+        imagePosition="center 24%"
+        imageFlip
         subtitle="내부·외부 대회 일정, 참가 신청과 결과"
         actions={canManage && (
           <button onClick={() => setShowForm(true)}
