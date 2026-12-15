@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useState, useMemo } from 'react'
+import type { ReactNode, SyntheticEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { photosApi } from '../../api'
 
@@ -52,6 +52,9 @@ interface Props {
   imageUrl?: string
 }
 
+// 배너를 쓰는 페이지 수 (photoIndex 0~5). 건너뛸 때 이만큼 뒤 사진으로 가서 다른 페이지와 겹치지 않게 함
+const PAGE_COUNT = 6
+
 // 갤러리 사진을 못 불러왔을 때 쓰는 기본 사진들 (홈 슬라이드 사진)
 const FALLBACK_IMAGES = ['/images/slide1.jpg', '/images/slide2.jpg', '/images/slide3.jpg', '/images/slide4.jpg', '/images/slide5.jpg']
 
@@ -59,9 +62,13 @@ const FALLBACK_IMAGES = ['/images/slide1.jpg', '/images/slide2.jpg', '/images/sl
  * 페이지 상단 배너 - 파스텔 톤 바탕 + 갤러리 사진을 은은하게.
  * 사진은 갤러리 정렬 순서에서 photoIndex 번째 사진이 쓰입니다.
  * 갤러리 사진이 그보다 적으면 처음부터 다시 돌아갑니다.
+ * 세로 사진이나 정사각형에 가까운 사진은 배너에서 몸이 잘려 보이므로
+ * 자동으로 건너뛰고 다음 가로 사진을 씁니다. 가로 사진이 없으면 기본 사진을 씁니다.
  */
 export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', actions, photoIndex = 0, imageUrl }: Props) {
-  const [imgFailed, setImgFailed] = useState(false)
+  const [skip, setSkip] = useState(0)          // 건너뛴 사진 수
+  const [useFallback, setUseFallback] = useState(false)
+  const [ready, setReady] = useState(false)     // 가로 사진 확인 후에 보여주기
   const t = TONES[tone]
 
   const { data } = useQuery({
@@ -73,8 +80,33 @@ export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', a
 
   const photos = data?.items ?? []
   const fallback = FALLBACK_IMAGES[photoIndex % FALLBACK_IMAGES.length]
-  const picked = photos.length ? photos[photoIndex % photos.length]?.imageUrl : undefined
-  const src = imgFailed ? fallback : (imageUrl || picked || fallback)
+  // 후보 순서: 내 번호 → 6장 뒤(다른 페이지와 겹치지 않게) → … → 나머지 사진
+  const order = useMemo(() => {
+    const n = photos.length
+    if (!n) return [] as number[]
+    const first: number[] = []
+    for (let i = photoIndex % n; i < n; i += PAGE_COUNT) first.push(i)
+    const rest = Array.from({ length: n }, (_, i) => i).filter(i => !first.includes(i))
+    return [...first, ...rest]
+  }, [photos.length, photoIndex])
+
+  const picked = skip < order.length ? photos[order[skip]]?.imageUrl : undefined
+  const src = useFallback ? fallback : (imageUrl || picked || fallback)
+  const isGalleryPhoto = !imageUrl && !useFallback && !!picked
+
+  // 다음 후보로 넘어가기 (갤러리 사진을 다 봤으면 기본 사진)
+  const next = () => {
+    setReady(false)
+    if (isGalleryPhoto && skip + 1 < order.length) setSkip(skip + 1)
+    else setUseFallback(true)
+  }
+
+  const handleLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    // 가로:세로가 1.3배 미만이면 (세로·정사각형) 건너뛰기
+    if (isGalleryPhoto && h > 0 && w / h < 1.3) { next(); return }
+    setReady(true)
+  }
 
   return (
     <section className={`relative overflow-hidden rounded-xl border bg-gradient-to-r ${t.box} px-6 py-5 sm:px-8 sm:py-6 mb-8`}>
@@ -83,8 +115,9 @@ export default function PageBanner({ eyebrow, title, subtitle, tone = 'green', a
         src={src}
         alt=""
         aria-hidden
-        onError={() => setImgFailed(true)}
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+        onLoad={handleLoad}
+        onError={() => (useFallback ? setReady(false) : next())}
+        className={`absolute inset-0 w-full h-full object-cover object-[center_35%] transition-opacity duration-500 ${ready ? 'opacity-70' : 'opacity-0'}`}
       />
       {/* 글자 쪽(왼쪽)은 파스텔 바탕으로 덮어 가독성 확보 */}
       <div aria-hidden className={`absolute inset-0 bg-gradient-to-r ${t.overlay}`} />
