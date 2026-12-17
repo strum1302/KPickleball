@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { PenLine } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { meetingsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
@@ -92,6 +93,12 @@ export default function AboutPage() {
                 장을 만들어가는 것을 목표로 하고 있습니다.
               </p>
             </div>
+            {isMember && (
+              <Link to="/board?category=Column"
+                className="inline-flex items-center gap-1.5 mt-5 text-sm font-semibold text-green-700 bg-green-50 border border-green-200 px-4 py-2 rounded-full hover:bg-green-100 transition-colors">
+                <PenLine size={15} /> 칼럼 읽기 →
+              </Link>
+            )}
           </div>
         </div>
       </section>

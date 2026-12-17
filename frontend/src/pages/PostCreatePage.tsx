@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { postsApi } from '../api'
 import { useAuthStore } from '../store/authStore'
@@ -16,6 +16,7 @@ const BASE_CATEGORIES = [
 ]
 
 const NOTICE_CATEGORY = { value: 0, label: '공지사항' }
+const COLUMN_CATEGORY = { value: 6, label: '칼럼' }  // 관리자·임원만
 
 // 링크 추가 모달
 function AddLinkModal({ onClose, onAdd }: { onClose: () => void; onAdd: (url: string, text: string) => void }) {
@@ -325,11 +326,20 @@ export default function PostCreatePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const canWriteNotice = hasPerm(user, PERM.NoticeWrite)
-  const CATEGORIES = canWriteNotice ? [NOTICE_CATEGORY, ...BASE_CATEGORIES] : BASE_CATEGORIES
+  const canWriteColumn = hasPerm(user, PERM.ColumnWrite)
+  const CATEGORIES = [
+    ...(canWriteNotice ? [NOTICE_CATEGORY] : []),
+    ...(canWriteColumn ? [COLUMN_CATEGORY] : []),
+    ...BASE_CATEGORIES,
+  ]
+  // 게시판에서 넘어온 분류(?category=6 등)가 쓸 수 있는 분류면 미리 선택
+  const [searchParams] = useSearchParams()
+  const requested = Number(searchParams.get('category'))
+  const initialCategory = CATEGORIES.some(c => c.value === requested) ? requested : 1
   
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [category, setCategory] = useState<number>(1)
+  const [category, setCategory] = useState<number>(initialCategory)
   const [showLinkModal, setShowLinkModal] = useState(false)
   const [showImageModal, setShowImageModal] = useState(false)
   const [showVideoModal, setShowVideoModal] = useState(false)

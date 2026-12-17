@@ -157,6 +157,10 @@ public class PostsController : ControllerBase
             !User.HasClaim(Permissions.ClaimType, Permissions.NoticeWrite))
             return StatusCode(403, new { message = "공지사항 작성 권한이 없습니다." });
 
+        if (dto.Category == KPickleball.Domain.Enums.BoardCategory.Column &&
+            !User.HasClaim(Permissions.ClaimType, Permissions.ColumnWrite))
+            return StatusCode(403, new { message = "칼럼은 관리자와 임원만 작성할 수 있습니다." });
+
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var post = new KPickleball.Domain.Entities.Post
         {

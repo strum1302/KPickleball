@@ -89,7 +89,7 @@ export interface AuthResponse {
 }
 
 // ── Post ──────────────────────────────────────────
-export type BoardCategory = 'Notice' | 'Free' | 'Tournament' | 'Marketplace' | 'Court'
+export type BoardCategory = 'Notice' | 'Free' | 'Tournament' | 'Marketplace' | 'Court' | 'ClubNews' | 'Column'
 
 export interface PostList {
   id: number

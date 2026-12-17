@@ -19,22 +19,23 @@ public static class Permissions
     public const string GalleryManage  = "gallery.manage";   // 사진 업로드/삭제, 갤러리 순서 지정
     public const string ClubsManage    = "clubs.manage";     // 요일별 모임(클럽목록) 등록/수정
     public const string TournamentsManage = "tournaments.manage"; // 대회 등록, 참가자 관리, 결과 입력
+    public const string ColumnWrite    = "column.write";     // 칼럼 작성 (관리자 + 직책이 있는 임원 전원)
 
     public static readonly string[] All =
     {
-        MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage
+        MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage, ColumnWrite
     };
 
     private static readonly Dictionary<ClubPosition, string[]> ByPosition = new()
     {
-        [ClubPosition.ChiefPresident] = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage },
-        [ClubPosition.President]     = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage },
-        [ClubPosition.VicePresident] = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage, TournamentsManage },
-        [ClubPosition.Secretary]     = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage, TournamentsManage },
-        [ClubPosition.Auditor]       = new[] { MembersView },
-        [ClubPosition.HeadCoach]     = new[] { MembersView, NoticeWrite, LessonUpload, TournamentsManage },
-        [ClubPosition.Coach]         = new[] { LessonUpload, TournamentsManage },
-        [ClubPosition.GroupLeader]   = new[] { NoticeWrite, TournamentsManage },
+        [ClubPosition.ChiefPresident] = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage, ColumnWrite },
+        [ClubPosition.President]     = new[] { MembersView, MembersApprove, MembersRoles, NoticeWrite, PostModerate, LessonUpload, GalleryManage, ClubsManage, TournamentsManage, ColumnWrite },
+        [ClubPosition.VicePresident] = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage, TournamentsManage, ColumnWrite },
+        [ClubPosition.Secretary]     = new[] { MembersView, MembersApprove, NoticeWrite, PostModerate, GalleryManage, ClubsManage, TournamentsManage, ColumnWrite },
+        [ClubPosition.Auditor]       = new[] { MembersView, ColumnWrite },
+        [ClubPosition.HeadCoach]     = new[] { MembersView, NoticeWrite, LessonUpload, TournamentsManage, ColumnWrite },
+        [ClubPosition.Coach]         = new[] { LessonUpload, TournamentsManage, ColumnWrite },
+        [ClubPosition.GroupLeader]   = new[] { NoticeWrite, TournamentsManage, ColumnWrite },
         [ClubPosition.None]          = Array.Empty<string>(),
     };
 

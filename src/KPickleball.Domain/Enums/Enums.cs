@@ -37,7 +37,8 @@ public enum BoardCategory
     Tournament = 2,
     Marketplace = 3,
     Court = 4,
-    ClubNews = 5
+    ClubNews = 5,
+    Column = 6      // 칼럼 (관리자·임원만 작성)
 }
 public enum VideoCategory
 {

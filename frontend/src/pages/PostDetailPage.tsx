@@ -15,6 +15,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   Tournament: '대회정보',
   Marketplace: '용품거래',
   Court: '코트정보',
+  ClubNews: '클럽소식',
+  Column: '칼럼',
 }
 
 const CATEGORY_COLOR: Record<string, string> = {
@@ -23,6 +25,7 @@ const CATEGORY_COLOR: Record<string, string> = {
   Marketplace: 'bg-yellow-100 text-yellow-600',
   Court: 'bg-purple-100 text-purple-600',
   Free: 'bg-gray-100 text-gray-600',
+  Column: 'bg-green-100 text-green-700',
 }
 
 // 컨텐츠 렌더링 컴포넌트 (마크다운 파싱)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { postsApi } from '../api'
 import type { BoardCategory, PostList } from '../types'
@@ -7,22 +7,37 @@ import { Eye, ThumbsUp, MessageSquare, Pin, Plus, Search } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { formatDistanceToNow } from 'date-fns'
 import PageBanner from '../components/common/PageBanner'
+import { PERM, hasPerm } from '../lib/membership'
 
 const CATEGORIES: { value: BoardCategory | ''; label: string }[] = [
   { value: '', label: '전체' },
   { value: 'Notice', label: '공지사항' },
+  { value: 'Column', label: '칼럼' },
   { value: 'Free', label: '자유게시판' },
   { value: 'Tournament', label: '대회정보' },
   { value: 'Marketplace', label: '용품거래' },
   { value: 'Court', label: '코트정보' },
 ]
 
+// 주소의 ?category= 값 (숫자 0~6 또는 이름) → 분류 이름
+const CATEGORY_BY_NUMBER: BoardCategory[] = ['Notice', 'Free', 'Tournament', 'Marketplace', 'Court', 'ClubNews', 'Column']
+function parseCategory(v: string | null): BoardCategory | '' {
+  if (!v) return ''
+  if (/^\d+$/.test(v)) return CATEGORY_BY_NUMBER[Number(v)] ?? ''
+  return CATEGORIES.some(c => c.value === v) ? (v as BoardCategory) : ''
+}
+
 export default function BoardPage() {
-  const [category, setCategory] = useState<BoardCategory | ''>('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [category, setCategory] = useState<BoardCategory | ''>(() => parseCategory(searchParams.get('category')))
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [searchKeyword, setSearchKeyword] = useState('')
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore()
+  const canWriteColumn = hasPerm(user, PERM.ColumnWrite)
+  // 칼럼 탭에서는 칼럼 작성 권한이 있는 사람에게만 글쓰기 버튼 (칼럼으로 미리 선택)
+  const showWrite = isAuthenticated && (category !== 'Column' || canWriteColumn)
+  const writeLink = category === 'Column' ? '/board/create?category=6' : '/board/create'
 
   const { data, isLoading } = useQuery({
     queryKey: ['posts', category, page, searchKeyword],
@@ -41,6 +56,7 @@ export default function BoardPage() {
 
   const handleCategoryChange = (cat: BoardCategory | '') => {
     setCategory(cat)
+    setSearchParams(cat ? { category: cat } : {}, { replace: true })
     setPage(1)
     setSearchKeyword('')
     setSearchInput('')
@@ -64,10 +80,10 @@ export default function BoardPage() {
         imageUrl="/images/banners/banner-board.jpg"
         imagePosition="center 35%"
         subtitle="공지사항과 회원 소식을 나누는 공간"
-        actions={isAuthenticated && (
-          <Link to="/board/create"
+        actions={showWrite && (
+          <Link to={writeLink}
             className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 shadow-sm">
-            <Plus size={16} /> 글쓰기
+            <Plus size={16} /> {category === 'Column' ? '칼럼 쓰기' : '글쓰기'}
           </Link>
         )}
       />
@@ -147,6 +163,7 @@ export default function BoardPage() {
               <div className="hidden md:flex col-span-1 justify-center">
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                   post.category === 'Notice' ? 'bg-red-100 text-red-600' :
+                  post.category === 'Column' ? 'bg-green-100 text-green-700' :
                   post.category === 'Tournament' ? 'bg-blue-100 text-blue-600' :
                   post.category === 'Marketplace' ? 'bg-yellow-100 text-yellow-600' :
                   post.category === 'Court' ? 'bg-purple-100 text-purple-600' :
