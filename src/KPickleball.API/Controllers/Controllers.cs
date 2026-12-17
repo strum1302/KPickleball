@@ -378,8 +378,13 @@ public class VideosController : ControllerBase
 public class CourtsController : ControllerBase
 {
     private readonly ICourtService _courtService;
+    private readonly ICourtRepository _courtRepo;
 
-    public CourtsController(ICourtService courtService) => _courtService = courtService;
+    public CourtsController(ICourtService courtService, ICourtRepository courtRepo)
+    {
+        _courtService = courtService;
+        _courtRepo = courtRepo;
+    }
 
     [HttpGet]
     public async Task<IActionResult> GetAllCourts([FromQuery] string? state) 
@@ -390,5 +395,75 @@ public class CourtsController : ControllerBase
     {
         var courtDto = await _courtService.GetCourtByIdAsync(id);
         return courtDto == null ? NotFound(new { message = "코트를 찾을 수 없습니다." }) : Ok(courtDto);
+    }
+
+    // ── 운영진: 코트 등록/수정/삭제 ──
+
+    [Authorize(Policy = Permissions.CourtsManage)]
+    [HttpPost]
+    public async Task<IActionResult> CreateCourt([FromBody] SaveCourtDto dto)
+    {
+        var error = Validate(dto);
+        if (error != null) return BadRequest(new { message = error });
+
+        var court = new KPickleball.Domain.Entities.Court();
+        Apply(court, dto);
+        await _courtRepo.AddAsync(court);
+        await _courtRepo.SaveChangesAsync();
+        return Ok(new { id = court.Id });
+    }
+
+    [Authorize(Policy = Permissions.CourtsManage)]
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateCourt(int id, [FromBody] SaveCourtDto dto)
+    {
+        var error = Validate(dto);
+        if (error != null) return BadRequest(new { message = error });
+
+        var court = await _courtRepo.GetByIdAsync(id);
+        if (court == null) return NotFound(new { message = "코트를 찾을 수 없습니다." });
+
+        Apply(court, dto);
+        court.UpdatedAt = DateTime.UtcNow;
+        await _courtRepo.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [Authorize(Policy = Permissions.CourtsManage)]
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteCourt(int id)
+    {
+        var court = await _courtRepo.GetByIdAsync(id);
+        if (court == null) return NotFound(new { message = "코트를 찾을 수 없습니다." });
+
+        court.IsDeleted = true;   // 리뷰 기록이 있을 수 있어 실제 삭제 대신 숨김
+        court.UpdatedAt = DateTime.UtcNow;
+        await _courtRepo.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private static string? Validate(SaveCourtDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name)) return "코트 이름을 입력하세요.";
+        if (string.IsNullOrWhiteSpace(dto.Address)) return "주소를 입력하세요.";
+        if (dto.Latitude is < -90 or > 90 || dto.Longitude is < -180 or > 180 ||
+            (dto.Latitude == 0 && dto.Longitude == 0))
+            return "지도 위치를 지정하세요. (주소로 찾기 또는 지도 클릭)";
+        if (dto.NumberOfCourts is < 0 or > 200) return "코트 수를 확인하세요.";
+        return null;
+    }
+
+    private static void Apply(KPickleball.Domain.Entities.Court court, SaveCourtDto dto)
+    {
+        court.Name = dto.Name.Trim();
+        court.Address = dto.Address.Trim();
+        court.City = dto.City?.Trim() ?? string.Empty;
+        court.State = dto.State?.Trim() ?? string.Empty;
+        court.Latitude = dto.Latitude;
+        court.Longitude = dto.Longitude;
+        court.NumberOfCourts = dto.NumberOfCourts;
+        court.IsIndoor = dto.IsIndoor;
+        court.IsFree = dto.IsFree;
+        court.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
     }
 }

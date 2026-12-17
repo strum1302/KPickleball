@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Play, Building2, Users, MapPin, ArrowRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Play, Building2, Users, MapPin, ArrowRight, PenLine, MessageSquare } from 'lucide-react'
 import { postsApi, videosApi, tournamentsApi } from '../api'
 import { PLACEMENT_LABEL } from '../lib/membership'
+import type { PostList } from '../types'
 
 // 샘플 클럽소식 (나중에 DB 연동)
 
@@ -85,6 +86,14 @@ export default function HomePage() {
     queryFn: () => postsApi.getList({ category: '0', page: 1, pageSize: 5 })
       .then(r => r.data),
   })
+
+  // 최근 칼럼 (있을 때만 홈에 섹션 표시)
+  const { data: columnData } = useQuery({
+    queryKey: ['homeColumns'],
+    queryFn: () => postsApi.getList({ category: 'Column', page: 1, pageSize: 3 })
+      .then(r => r.data),
+  })
+  const columns: PostList[] = columnData?.items ?? []
 
   // 최근 영상 DB에서 가져오기 - 전체 분류, 최신순
   const { data: lessonVideosData } = useQuery({
@@ -296,6 +305,35 @@ export default function HomePage() {
             </ul>
           </div>
         </div>
+
+        {/* 칼럼 - 등록된 칼럼이 있을 때만 */}
+        {columns.length > 0 && (
+          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-gray-50">
+              <h3 className="font-bold text-gray-800 flex items-center gap-2">
+                <span className="w-1 h-5 bg-green-600 rounded-full inline-block"></span>
+                칼럼
+              </h3>
+              <Link to="/board?category=Column" className="text-xs text-gray-500 hover:text-green-600">더보기 +</Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4">
+              {columns.map(c => (
+                <Link key={c.id} to={`/board/${c.id}`}
+                  className="group flex flex-col rounded-lg border border-gray-100 bg-gradient-to-br from-green-50/70 to-white p-4 hover:border-green-300 hover:shadow-sm transition-all">
+                  <PenLine size={18} className="text-green-600 mb-2" />
+                  <p className="font-semibold text-gray-900 group-hover:text-green-700 line-clamp-2 leading-snug">{c.title}</p>
+                  <div className="mt-auto pt-3 flex items-center justify-between text-xs text-gray-500">
+                    <span className="font-medium text-gray-700">{c.authorNickname}</span>
+                    <span className="flex items-center gap-2">
+                      {c.commentCount > 0 && <span className="flex items-center gap-0.5"><MessageSquare size={11} />{c.commentCount}</span>}
+                      <span className="tabular-nums">{c.createdAt?.slice(0, 10).replace(/-/g, '.')}</span>
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 지난 대회 결과 */}
         <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">

@@ -12,6 +12,7 @@ export const PERM = {
   ClubsManage: 'clubs.manage',
   TournamentsManage: 'tournaments.manage',
   ColumnWrite: 'column.write',
+  CourtsManage: 'courts.manage',
 } as const
 export type Permission = typeof PERM[keyof typeof PERM]
 
@@ -26,6 +27,7 @@ export const PERMISSION_LABEL: Record<string, string> = {
   'clubs.manage': '모임 관리',
   'tournaments.manage': '대회 관리',
   'column.write': '칼럼 작성',
+  'courts.manage': '코트 관리',
 }
 
 // ── 대회 ──

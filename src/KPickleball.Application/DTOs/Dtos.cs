@@ -180,7 +180,8 @@ public record CourtListDto(
     bool IsIndoor,
     bool IsFree,
     int ReviewCount,
-    double AverageRating
+    double AverageRating,
+    string? Notes = null
 );
 
 public record CourtDetailDto(
@@ -204,4 +205,18 @@ public record CourtReviewDto(
     int Rating,
     string? Comment,
     int UserId
+);
+
+// 코트 등록/수정 (운영진)
+public record SaveCourtDto(
+    string Name,
+    string Address,
+    string? City,
+    string? State,
+    double Latitude,
+    double Longitude,
+    int NumberOfCourts,
+    bool IsIndoor,
+    bool IsFree,
+    string? Notes
 );

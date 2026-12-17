@@ -23,8 +23,9 @@ public class CourtService : ICourtService
             c.Id, c.Name, c.Address, c.State, c.City, c.Latitude, c.Longitude, 
             c.NumberOfCourts, c.IsIndoor, c.IsFree,
             c.Reviews?.Count ?? 0,
-            c.Reviews?.Any() == true ? Math.Round(c.Reviews.Average(r => r.Rating), 1) : 0.0
-        ));
+            c.Reviews?.Any() == true ? Math.Round(c.Reviews.Average(r => r.Rating), 1) : 0.0,
+            c.Notes
+        )).OrderBy(c => c.Name);
     }
 
     // Entity를 가져와서 -> CourtDetailDto(record)로 변환

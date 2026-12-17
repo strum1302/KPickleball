@@ -76,16 +76,16 @@ public class CourtRepository : Repository<Court>, ICourtRepository
 
     // 엔티티 리스트를 반환
     public new async Task<IEnumerable<Court>> GetAllAsync()
-        => await _db.Courts.Include(c => c.Reviews).ToListAsync();
+        => await _db.Courts.Include(c => c.Reviews).Where(c => !c.IsDeleted).ToListAsync();
 
     // 엔티티 하나를 반환
     public new async Task<Court?> GetByIdAsync(int id)
-        => await _db.Courts.Include(c => c.Reviews).FirstOrDefaultAsync(c => c.Id == id);
+        => await _db.Courts.Include(c => c.Reviews).FirstOrDefaultAsync(c => c.Id == id && !c.IsDeleted);
 
     // 페이징 처리된 엔티티 반환
     public async Task<(List<Court> Courts, int Total)> GetPagedAsync(string? state, int page, int pageSize)
     {
-        var query = _db.Courts.Include(c => c.Reviews).AsQueryable();
+        var query = _db.Courts.Include(c => c.Reviews).Where(c => !c.IsDeleted).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(state))
             query = query.Where(c => c.State.ToLower() == state.ToLower());

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
-import type { TournamentListItem, TournamentDetail, SaveTournament, RecentResult, MemberLookup, Profile, RegisterResult, CreateMemberResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting } from '../types'
+import type { TournamentListItem, TournamentDetail, SaveTournament, RecentResult, MemberLookup, Profile, RegisterResult, CreateMemberResult, MemberListItem, MemberDetail, MemberStats, GalleryPhoto, PagedResult, ClubMeeting, SaveClubMeeting, CourtItem, SaveCourt } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -152,7 +152,10 @@ export const tournamentsApi = {
 
 // ── Courts API ────────────────────────────────────
 export const courtsApi = {
-  getAll: (params?: { state?: string }) => api.get('/courts', { params }),
+  getAll: (params?: { state?: string }) => api.get<CourtItem[]>('/courts', { params }).then(r => r.data),
+  create: (data: SaveCourt) => api.post<{ id: number }>('/courts', data).then(r => r.data),
+  update: (id: number, data: SaveCourt) => api.put(`/courts/${id}`, data).then(() => ({ id })),
+  remove: (id: number) => api.delete(`/courts/${id}`),
   getById: (id: number) => api.get(`/courts/${id}`),
   addReview: (courtId: number, data: { rating: number; comment?: string }) =>
     api.post(`/courts/${courtId}/reviews`, data),

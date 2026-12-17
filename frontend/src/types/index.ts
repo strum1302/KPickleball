@@ -278,3 +278,33 @@ export interface PagedResult<T> {
   pageSize: number
   totalPages: number
 }
+
+// ── Court (코트찾기) ─────────────────────────────────
+export interface CourtItem {
+  id: number
+  name: string
+  address: string
+  state: string
+  city: string
+  latitude: number
+  longitude: number
+  numberOfCourts: number
+  isIndoor: boolean
+  isFree: boolean
+  reviewCount: number
+  averageRating: number
+  notes?: string | null
+}
+
+export interface SaveCourt {
+  name: string
+  address: string
+  city?: string
+  state?: string
+  latitude: number
+  longitude: number
+  numberOfCourts: number
+  isIndoor: boolean
+  isFree: boolean
+  notes?: string
+}
